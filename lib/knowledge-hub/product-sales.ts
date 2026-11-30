@@ -144,13 +144,8 @@ export function applySalesToProduct<T extends { id: string; salesUrl?: string | 
   };
 }
 
-/** 관리자 미등록 시 사용하는 제품별 스마트스토어 URL */
-export const STATIC_PRODUCT_SALES_FALLBACK: Record<string, { url: string; label?: string }> = {
-  "kiehl-tornado": {
-    url: "https://smartstore.naver.com/home_carry/products/7825156407",
-    label: "토네이도 구매하기",
-  },
-};
+/** 관리자 미등록 시 사용하는 제품별 스마트스토어 URL (비움 — 구매 링크는 DB만 사용) */
+export const STATIC_PRODUCT_SALES_FALLBACK: Record<string, { url: string; label?: string }> = {};
 
 /** @deprecated use STATIC_PRODUCT_SALES_FALLBACK */
 const STATIC_PRODUCT_SALES = STATIC_PRODUCT_SALES_FALLBACK;
