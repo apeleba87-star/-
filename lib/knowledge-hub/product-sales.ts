@@ -58,7 +58,8 @@ export function resolveProductPurchase(
   return null;
 }
 
-async function loadProductSalesMap(): Promise<Record<string, ProductSalesRow>> {
+/** DB 직조회 — 관리자 편집 화면용 (캐시 없음) */
+export async function loadProductSalesMapFresh(): Promise<Record<string, ProductSalesRow>> {
   try {
     // 공개 읽기 — RLS anon select 정책 사용 (service role 불필요)
     const supabase = createClient();
@@ -83,7 +84,7 @@ async function loadProductSalesMap(): Promise<Record<string, ProductSalesRow>> {
 
 /** 제품 ID → 판매 링크 맵 (실패 시 빈 맵 — 더미 URL 생성 안 함) */
 export function getProductSalesMap(): Promise<Record<string, ProductSalesRow>> {
-  return unstable_cache(loadProductSalesMap, ["cleaning-product-sales-map"], {
+  return unstable_cache(loadProductSalesMapFresh, ["cleaning-product-sales-map-v2"], {
     revalidate: PRODUCT_SALES_REVALIDATE_SEC,
     tags: [PRODUCT_SALES_CACHE_TAG],
   })();

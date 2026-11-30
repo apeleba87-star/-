@@ -10,7 +10,7 @@ import {
 } from "@/lib/knowledge-hub/cleaning-knowledge/get-knowledge";
 import { listAdminCatalogProducts } from "@/lib/knowledge-hub/product-catalog";
 import { getProductBeforeAfterMap } from "@/lib/knowledge-hub/media/product-before-after";
-import { applySalesToProduct, getProductSalesMap } from "@/lib/knowledge-hub/product-sales";
+import { applySalesToProduct, loadProductSalesMapFresh } from "@/lib/knowledge-hub/product-sales";
 import { enrichedGuidePathsForRecipe } from "@/lib/knowledge-hub/recipe-guide-linker";
 
 function SectionTable({
@@ -61,7 +61,10 @@ function SectionTable({
 export default async function AdminKnowledgeHubContent() {
   const db = getCleaningKnowledgeDb();
   const stats = knowledgeStats();
-  const [salesMap, catalog] = await Promise.all([getProductSalesMap(), listAdminCatalogProducts()]);
+  const [salesMap, catalog] = await Promise.all([
+    loadProductSalesMapFresh(),
+    listAdminCatalogProducts(),
+  ]);
   const materials = listMaterials();
   const contaminants = listContaminants();
   const beforeAfterByProductId = await getProductBeforeAfterMap(catalog.map((p) => p.id));
