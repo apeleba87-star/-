@@ -85,6 +85,7 @@ const API_RATE_MAX = 60;
 const WRITE_RATE_MAX = 12; // 문의·지원 등 INSERT
 const EVENT_RATE_MAX = 90; // 광고·뷰 이벤트
 const HEAVY_GET_RATE_MAX = 20; // 무거운 공개 GET
+const PRODUCT_INGEST_RATE_MAX = 20; // 제품 인입 API (IP당 분당)
 
 function getClientIp(req: NextRequest): string {
   const xff = req.headers.get("x-forwarded-for");
@@ -143,6 +144,11 @@ function rateLimitBucket(
     pathname === "/api/test-g2b"
   ) {
     return { bucket: "heavy", limit: HEAVY_GET_RATE_MAX, windowMs: RATE_WINDOW_MS };
+  }
+
+  // 제품 인입 API — 한 번에 하나씩 보내는 외부 연동. 인증 실패 반복(키 추측)도 같은 한도로 막는다.
+  if (pathname === "/api/ingest/products") {
+    return { bucket: "ingest-products", limit: PRODUCT_INGEST_RATE_MAX, windowMs: RATE_WINDOW_MS };
   }
 
   if (pathname.startsWith("/api/")) {
