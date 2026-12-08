@@ -22,7 +22,7 @@ export default function PollutionHubPage() {
   const contaminants = listContaminants();
 
   return (
-    <main className="min-h-screen bg-slate-50">
+    <main className="min-h-screen bg-[#f2f4f6]">
       <div className="page-shell py-8 sm:py-10">
         <div className="mx-auto max-w-2xl">
           <SolutionsCatalog
@@ -31,22 +31,25 @@ export default function PollutionHubPage() {
             subtitle={SOLUTIONS_FINDER_SUBTITLE}
           />
 
-          <details className="mt-14 border-t border-slate-200 pt-8">
-            <summary className="cursor-pointer list-none text-base font-bold text-slate-600 marker:content-none hover:text-teal-800 [&::-webkit-details-marker]:hidden">
+          <details className="mt-14 border-t border-[#e5e8eb] pt-8">
+            <summary className="cursor-pointer list-none text-[15px] font-bold text-[#4e5968] marker:content-none hover:text-[#191f28] [&::-webkit-details-marker]:hidden">
               오염 마스터만 보기
-              <span className="ml-1 text-slate-400">▾</span>
+              <span className="ml-1 text-[#b0b8c1]">▾</span>
             </summary>
-            <ul id="masters" className="mt-4 grid gap-2 sm:grid-cols-2">
-              {contaminants.map((c) => (
-                <li key={c.id}>
+            <ul id="masters" className="mt-4 overflow-hidden rounded-2xl bg-white sm:grid sm:grid-cols-2 sm:gap-0">
+              {contaminants.map((c, i) => (
+                <li
+                  key={c.id}
+                  className={i < contaminants.length - 1 ? "border-b border-[#e5e8eb] sm:border-b-0 sm:odd:border-r" : ""}
+                >
                   <Link
                     href={`/pollution/${c.id}`}
-                    className="block rounded-xl border border-slate-200 bg-white px-4 py-3 transition hover:border-teal-300"
+                    className="block px-4 py-3.5 transition hover:bg-[#f9fafb]"
                   >
-                    <span className="text-xs font-bold text-teal-800">
+                    <span className="text-[11px] font-bold text-[#3182f6]">
                       {CONTAMINANT_TYPE_KO[c.type] ?? c.type}
                     </span>
-                    <span className="mt-0.5 block text-base font-bold text-slate-900">{c.name}</span>
+                    <span className="mt-0.5 block text-[15px] font-bold text-[#191f28]">{c.name}</span>
                   </Link>
                 </li>
               ))}

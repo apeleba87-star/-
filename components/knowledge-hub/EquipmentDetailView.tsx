@@ -16,6 +16,8 @@ import type {
   KnowledgeEquipmentModel,
 } from "@/lib/knowledge-hub/equipment/types";
 import KnowledgeHeroImage from "@/components/knowledge-hub/KnowledgeHeroImage";
+import ExploreNextList from "@/components/knowledge-hub/ExploreNextList";
+import { questionNewPath } from "@/lib/questions/constants";
 
 type Related = { id: string; name: string; href: string; subtitle?: string };
 
@@ -25,17 +27,18 @@ type Props = {
   models: KnowledgeEquipmentModel[];
   relatedEquipment: Related[];
   relatedProducts: Related[];
+  relatedPollutions?: Related[];
 };
 
-const PRIMARY = "#00b894";
-const PRIMARY_DARK = "#00cec9";
-const TEXT = "#1a2a3a";
-const TEXT_SEC = "#6b7a8d";
-const BORDER = "#e8edf3";
-const BG = "#f5f7fb";
-const CARD_SHADOW = "0 2px 12px rgba(26, 42, 58, 0.06)";
-const STEP_COLORS = ["#00b894", "#0984e3", "#e17055", "#6c5ce7", "#00cec9", "#fd79a8"];
-const RELATED_PASTELS = ["#eaf4ff", "#eef8ef", "#fff8e8", "#fceff4", "#e9f8f7", "#f3eefc"];
+const PRIMARY = "#3182f6";
+const PRIMARY_DARK = "#1b64da";
+const TEXT = "#191f28";
+const TEXT_SEC = "#8b95a1";
+const BORDER = "#e5e8eb";
+const BG = "#f2f4f6";
+const CARD_SHADOW = "0 1px 2px rgba(25, 31, 40, 0.04)";
+const STEP_COLORS = ["#3182f6", "#1b64da", "#e17055", "#4e5968", "#00cec9", "#fd79a8"];
+const RELATED_PASTELS = ["#e8f3ff", "#eef8ef", "#fff8e8", "#fceff4", "#f2f4f6", "#eaf4fb"];
 
 function SectionHead({
   title,
@@ -105,6 +108,7 @@ export default function EquipmentDetailView({
   models,
   relatedEquipment,
   relatedProducts,
+  relatedPollutions = [],
 }: Props) {
   const e = equipment;
   const [activeSection, setActiveSection] = useState(0);
@@ -571,7 +575,33 @@ export default function EquipmentDetailView({
 
         {/* 탐색하기 */}
         <section ref={setSectionRef(sectionIndex("explore"))} id="explore" style={{ marginBottom: 22 }}>
-          <SectionHead title="이어서 탐색하기" color="#e67e22" />
+          <SectionHead title="이어서 확인" color="#3182f6" />
+
+          <div style={{ marginBottom: 18 }}>
+            <ExploreNextList
+              heading="제품 · 오염 · 질문"
+              items={[
+                ...relatedProducts.slice(0, 4).map((p) => ({
+                  href: p.href,
+                  title: p.name,
+                  description: p.subtitle ?? "함께 쓰는 세제",
+                  badge: "제품",
+                })),
+                ...relatedPollutions.slice(0, 4).map((p) => ({
+                  href: p.href,
+                  title: p.name,
+                  description: p.subtitle ?? "이 장비가 쓰이는 오염",
+                  badge: "오염",
+                })),
+                {
+                  href: questionNewPath(),
+                  title: "현장 질문하기",
+                  description: "장비·오염으로 막히면",
+                  badge: "질문",
+                },
+              ]}
+            />
+          </div>
 
           {relatedProducts.length ? (
             <div style={{ marginBottom: 18 }}>

@@ -121,7 +121,7 @@ export function listSolutionCardData(opts?: { publishedOnly?: boolean }): Soluti
 }
 
 export const SOLUTIONS_FINDER_SUBTITLE =
-  "검색하거나, 장소 → 공간 → 부위 순으로 고르세요.";
+  "장소 → 공간 → 부위 → 오염 순으로 고르거나, 위에서 검색하세요.";
 
 export function getContaminantMaster(contaminantId: string): ContaminantMasterExt | undefined {
   return getSolutionsDb().contaminantMasters.find((m) => m.contaminantId === contaminantId);

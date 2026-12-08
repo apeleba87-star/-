@@ -1,6 +1,13 @@
+"use client";
+
+import Link from "next/link";
 import { ExternalLink } from "lucide-react";
+import AffiliateDisclosure from "@/components/affiliate/AffiliateDisclosure";
 import type { KnowledgeProduct } from "@/lib/knowledge-hub/cleaning-knowledge/types";
-import { productBuyTrackPath } from "@/lib/knowledge-hub/product-sales";
+import { isCoupangPartnersUrl } from "@/lib/affiliate/coupang-disclosure";
+import { productBuyTrackPath } from "@/lib/knowledge-hub/product-buy-path";
+import { ensureVisitorCookies } from "@/lib/analytics/visitor-ids";
+import { trackProductBuyClick } from "@/lib/analytics/gtag";
 
 type Props = {
   product: KnowledgeProduct;
@@ -13,23 +20,42 @@ type Props = {
 export default function ProductSalesCta({ product, className, source = "recipe" }: Props) {
   if (!product.salesUrl) {
     return (
-      <p
-        role="status"
-        className={`inline-flex min-h-[48px] items-center justify-center rounded-xl bg-slate-100 px-5 py-3 text-sm font-bold text-slate-600 ${className ?? ""}`}
-      >
-        상품 준비중입니다
-      </p>
+      <div className={`flex flex-col gap-2 ${className ?? ""}`}>
+        <p
+          role="status"
+          className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[#f2f4f6] px-5 py-3 text-sm font-bold text-[#4e5968]"
+        >
+          상품 준비중입니다
+        </p>
+        <Link
+          href={`/contact?topic=supply&product=${encodeURIComponent(product.id)}`}
+          className="text-center text-[13px] font-bold text-[#3182f6] hover:underline"
+        >
+          입점·대량 문의
+        </Link>
+      </div>
     );
   }
 
+  const href = productBuyTrackPath(product.id, source);
+  const label = product.salesLabel ?? `${product.name} 구매하기`;
+  const affiliate = isCoupangPartnersUrl(product.salesUrl);
+
   return (
-    <a
-      href={productBuyTrackPath(product.id, source)}
-      rel="noopener noreferrer"
-      className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-black text-white hover:bg-slate-800 ${className ?? ""}`}
-    >
-      {product.salesLabel ?? `${product.name} 구매하기`}
-      <ExternalLink className="h-4 w-4" aria-hidden />
-    </a>
+    <div className={`flex flex-col gap-2 ${className ?? ""}`}>
+      {affiliate ? <AffiliateDisclosure variant="compact" /> : null}
+      <a
+        href={href}
+        rel={affiliate ? "noopener noreferrer sponsored" : "noopener noreferrer"}
+        onClick={() => {
+          ensureVisitorCookies();
+          trackProductBuyClick({ productId: product.id, source, label });
+        }}
+        className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#3182f6] px-5 py-3 text-sm font-bold text-white hover:bg-[#1b64da]"
+      >
+        {label}
+        <ExternalLink className="h-4 w-4" aria-hidden />
+      </a>
+    </div>
   );
 }

@@ -17,18 +17,18 @@ import { getSolutionPath } from "@/lib/knowledge-hub/solutions/paths";
 import type { SolutionStarRating } from "@/lib/knowledge-hub/solutions/types";
 import { parseProductPh } from "@/lib/knowledge-hub/ph-scale";
 
-const TEXT = "#1a2a3a";
-const TEXT_SEC = "#6b7a8d";
-const BORDER = "#e8edf3";
-const BG = "#f5f7fb";
-const CARD_SHADOW = "0 2px 12px rgba(26, 42, 58, 0.06)";
+const TEXT = "#191f28";
+const TEXT_SEC = "#8b95a1";
+const BORDER = "#e5e8eb";
+const BG = "#f2f4f6";
+const CARD_SHADOW = "0 1px 2px rgba(25, 31, 40, 0.04)";
 
-const PRIMARY = "#0f766e";
-const PRIMARY_SOFT = "#14b8a6";
-const HERO_END = "#0d9488";
-const ACCENT_ORANGE = "#e67e22";
+const PRIMARY = "#3182f6";
+const PRIMARY_SOFT = "#1b64da";
+const HERO_END = "#1b64da";
+const ACCENT_ORANGE = "#3182f6";
 const ACCENT_RED = "#c0392b";
-const STEP_COLORS = ["#0d9488", "#0984e3", "#e17055", "#6c5ce7", "#00b894"];
+const STEP_COLORS = ["#3182f6", "#1b64da", "#4e5968", "#0984e3", "#60a5fa"];
 
 type Props = {
   data: AssembledSolution;
@@ -47,6 +47,45 @@ function WhiteCard({ children, style }: { children: ReactNode; style?: CSSProper
     >
       {children}
     </div>
+  );
+}
+
+function HeroStat({
+  label,
+  children,
+  onClick,
+  hint,
+}: {
+  label: string;
+  children: ReactNode;
+  onClick?: () => void;
+  hint?: string;
+}) {
+  const clickable = Boolean(onClick);
+  const Comp = clickable ? "button" : "div";
+  return (
+    <Comp
+      type={clickable ? "button" : undefined}
+      onClick={onClick}
+      style={{
+        background: "#fff",
+        borderRadius: 14,
+        padding: "14px 10px",
+        textAlign: "center",
+        boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
+        border: "none",
+        cursor: clickable ? "pointer" : "default",
+        width: "100%",
+      }}
+    >
+      <div style={{ minHeight: 28, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        {children}
+      </div>
+      <div style={{ marginTop: 6, fontSize: 14, fontWeight: 700, color: TEXT_SEC }}>{label}</div>
+      {hint ? (
+        <div style={{ marginTop: 2, fontSize: 11, fontWeight: 700, color: PRIMARY }}>{hint}</div>
+      ) : null}
+    </Comp>
   );
 }
 
@@ -76,17 +115,27 @@ function SectionHead({
   );
 }
 
-function Rating({ value, label }: { value: SolutionStarRating; label: string }) {
+function Rating({
+  value,
+  label,
+  showScore = true,
+  starSize = 15,
+}: {
+  value: SolutionStarRating;
+  label: string;
+  showScore?: boolean;
+  starSize?: number;
+}) {
   return (
     <span
-      style={{ display: "inline-flex", alignItems: "center", gap: 2, flexShrink: 0 }}
+      style={{ display: "inline-flex", alignItems: "center", gap: 2, flexShrink: 0, justifyContent: "center" }}
       aria-label={`${label} ${value}점`}
     >
       {Array.from({ length: 5 }, (_, i) => (
         <span
           key={i}
           style={{
-            fontSize: 15,
+            fontSize: starSize,
             lineHeight: 1,
             color: i < value ? "#f5a623" : "#d5dde6",
           }}
@@ -95,7 +144,9 @@ function Rating({ value, label }: { value: SolutionStarRating; label: string }) 
           ★
         </span>
       ))}
-      <span style={{ marginLeft: 6, fontSize: 14, fontWeight: 800, color: TEXT }}>{value}/5</span>
+      {showScore ? (
+        <span style={{ marginLeft: 6, fontSize: 14, fontWeight: 800, color: TEXT }}>{value}/5</span>
+      ) : null}
     </span>
   );
 }
@@ -173,7 +224,7 @@ export default function SolutionDetailView({ data }: Props) {
           position: "sticky",
           top: 0,
           zIndex: 50,
-          background: "rgba(245,247,251,0.96)",
+          background: "rgba(242,244,246,0.96)",
           backdropFilter: "blur(8px)",
           borderBottom: `1px solid ${BORDER}`,
         }}
@@ -205,7 +256,7 @@ export default function SolutionDetailView({ data }: Props) {
                   whiteSpace: "nowrap",
                   background: active ? PRIMARY : "#fff",
                   color: active ? "#fff" : TEXT_SEC,
-                  boxShadow: active ? "0 2px 8px rgba(13,148,136,0.28)" : `inset 0 0 0 1px ${BORDER}`,
+                  boxShadow: active ? "0 1px 2px rgba(49,130,246,0.25)" : `inset 0 0 0 1px ${BORDER}`,
                 }}
               >
                 {tab.label}
@@ -236,7 +287,7 @@ export default function SolutionDetailView({ data }: Props) {
             borderRadius: 20,
             padding: "20px 16px",
             marginBottom: 20,
-            background: `linear-gradient(135deg, ${PRIMARY} 0%, ${HERO_END} 55%, #0f9f93 100%)`,
+            background: `linear-gradient(135deg, ${PRIMARY} 0%, ${HERO_END} 100%)`,
             color: "#fff",
           }}
         >
@@ -290,39 +341,45 @@ export default function SolutionDetailView({ data }: Props) {
               marginTop: 16,
             }}
           >
-            {[
-              { top: content.contaminantTypeLabel, bottom: "오염 종류" },
-              {
-                top: content.difficulty ? `${content.difficulty}/5` : "—",
-                bottom: "난이도",
-              },
-              { top: String(content.recommendations.length || "—"), bottom: "추천 세제" },
-              { top: String(content.methodSteps.length || "—"), bottom: "사용 단계" },
-            ].map((s) => (
-              <div
-                key={s.bottom}
-                style={{
-                  background: "#fff",
-                  borderRadius: 14,
-                  padding: "16px 10px",
-                  textAlign: "center",
-                  boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: 22,
-                    fontWeight: 900,
-                    lineHeight: 1.2,
-                    wordBreak: "keep-all",
-                    color: PRIMARY,
-                  }}
-                >
-                  {s.top}
-                </div>
-                <div style={{ marginTop: 7, fontSize: 14, fontWeight: 700, color: TEXT_SEC }}>{s.bottom}</div>
-              </div>
-            ))}
+            <HeroStat label="오염 종류">
+              <span style={{ fontSize: 18, fontWeight: 900, lineHeight: 1.25, color: PRIMARY, wordBreak: "keep-all" }}>
+                {content.contaminantTypeLabel || "—"}
+              </span>
+            </HeroStat>
+
+            <HeroStat label="난이도">
+              {content.difficulty ? (
+                <Rating value={content.difficulty} label="난이도" showScore={false} starSize={18} />
+              ) : (
+                <span style={{ fontSize: 18, fontWeight: 900, color: PRIMARY }}>—</span>
+              )}
+            </HeroStat>
+
+            <HeroStat
+              label="추천 세제"
+              onClick={
+                content.recommendations.length
+                  ? () => scrollToSection(1)
+                  : undefined
+              }
+              hint={content.recommendations.length ? "눌러서 보기" : undefined}
+            >
+              <span style={{ fontSize: 22, fontWeight: 900, color: PRIMARY }}>
+                {content.recommendations.length || "—"}
+              </span>
+            </HeroStat>
+
+            <HeroStat
+              label="작업 단계"
+              onClick={
+                content.methodSteps.length ? () => scrollToSection(2) : undefined
+              }
+              hint={content.methodSteps.length ? "따라하기 단계 수" : undefined}
+            >
+              <span style={{ fontSize: 22, fontWeight: 900, color: PRIMARY }}>
+                {content.methodSteps.length || "—"}
+              </span>
+            </HeroStat>
           </div>
         </section>
 
@@ -331,8 +388,8 @@ export default function SolutionDetailView({ data }: Props) {
           <SectionHead title="한줄로 보면" color={PRIMARY} subtitle="핵심만 먼저 파악하기" />
           <div
             style={{
-              background: "#e6f7f4",
-              border: "1px solid #b8e6df",
+              background: "#e8f3ff",
+              border: `1px solid ${BORDER}`,
               borderRadius: 18,
               padding: "16px 16px 18px",
               marginBottom: 14,
@@ -435,7 +492,7 @@ export default function SolutionDetailView({ data }: Props) {
                       border: `1px solid ${BORDER}`,
                       borderLeft: `4px solid ${accent}`,
                       borderRadius: 16,
-                      background: expanded || top ? "#e6f7f4" : "#fff",
+                      background: expanded || top ? "#e8f3ff" : "#fff",
                       boxShadow: CARD_SHADOW,
                       padding: "16px 16px 16px 14px",
                     }}

@@ -4,9 +4,11 @@ import type { Components } from "react-markdown";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { BookOpen } from "lucide-react";
+import AffiliateDisclosure from "@/components/affiliate/AffiliateDisclosure";
 import EduBlogNextRelated from "@/components/edu-blog/EduBlogNextRelated";
 import EduBlogProducts from "@/components/edu-blog/EduBlogProducts";
 import EduBlogStickyNext from "@/components/edu-blog/EduBlogStickyNext";
+import { hasCoupangPartnersSales } from "@/lib/affiliate/coupang-disclosure";
 import { eduIntentLabel } from "@/lib/edu-blog/constants";
 import { parseEduAlign, type EduImageAlign } from "@/lib/edu-blog/body-images";
 import type { EduBlogPost } from "@/lib/edu-blog/queries";
@@ -96,7 +98,7 @@ const markdownComponents: Components = {
     </ul>
   ),
   ol: ({ children }) => (
-    <ol className="mt-4 list-decimal space-y-3 pl-6 marker:font-black marker:text-teal-700 [&_li]:pl-1">
+    <ol className="mt-4 list-decimal space-y-3 pl-6 marker:font-black marker:text-[#3182f6] [&_li]:pl-1">
       {children}
     </ol>
   ),
@@ -104,7 +106,7 @@ const markdownComponents: Components = {
     <li className="text-base leading-7 text-slate-700">{children}</li>
   ),
   blockquote: ({ children }) => (
-    <blockquote className="my-6 rounded-2xl border border-teal-200 bg-teal-50/80 px-5 py-4 text-base font-medium leading-8 text-teal-950 [&_p]:mt-0">
+    <blockquote className="my-6 rounded-2xl border border-[#e5e8eb] bg-[#f2f4f6] px-5 py-4 text-base font-medium leading-8 text-[#191f28] [&_p]:mt-0">
       {children}
     </blockquote>
   ),
@@ -114,7 +116,7 @@ const markdownComponents: Components = {
   a: ({ href, children }) => (
     <a
       href={href}
-      className="font-bold text-teal-700 underline decoration-teal-200 underline-offset-2 hover:text-teal-900"
+      className="font-bold text-[#3182f6] underline decoration-[#3182f6]/30 underline-offset-2 hover:text-[#1b64da]"
     >
       {children}
     </a>
@@ -141,14 +143,15 @@ export default function EduBlogArticleView({
   category,
 }: Props) {
   const intent = eduIntentLabel(post.edu_intent);
+  const showAffiliate = hasCoupangPartnersSales(products);
 
   return (
-    <article className="mx-auto max-w-3xl rounded-[2rem] border border-slate-200/80 bg-white p-5 shadow-sm sm:p-8 lg:p-10">
-      <header className="border-b border-slate-100 pb-7">
+    <article className="mx-auto max-w-3xl rounded-2xl bg-white p-5 sm:p-8 lg:p-10">
+      <header className="border-b border-[#e5e8eb] pb-7">
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={hubHref}
-            className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-800 ring-1 ring-teal-100 transition hover:bg-teal-100"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#e8f3ff] px-3 py-1 text-xs font-bold text-[#3182f6] transition hover:bg-[#d6e8ff]"
           >
             <BookOpen className="h-3.5 w-3.5" aria-hidden />
             {hubLabel}
@@ -178,6 +181,8 @@ export default function EduBlogArticleView({
         >
           {formatDate(post.published_at)}
         </time>
+
+        {showAffiliate ? <AffiliateDisclosure variant="banner" className="mt-5" /> : null}
 
         {post.excerpt ? (
           <p className="mt-5 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-4 text-base leading-8 text-slate-700 sm:px-5">

@@ -7,6 +7,7 @@ import {
   listModelsForEquipment,
   listPublishedEquipment,
 } from "@/lib/knowledge-hub/equipment/catalog";
+import { getContaminantById } from "@/lib/knowledge-hub/cleaning-knowledge/get-knowledge";
 import { getMergedProductById } from "@/lib/knowledge-hub/product-catalog";
 import { buildPageMetadata } from "@/lib/seo";
 
@@ -61,6 +62,20 @@ export default async function EquipmentDetailPage({ params }: Props) {
     }
   }
 
+  const relatedPollutions = (equipment.contaminantIds ?? [])
+    .map((cid) => {
+      const c = getContaminantById(cid);
+      if (!c) return null;
+      return {
+        id: c.id,
+        name: c.name,
+        href: `/pollution/${c.id}`,
+        subtitle: "오염",
+      };
+    })
+    .filter((x): x is NonNullable<typeof x> => x != null)
+    .slice(0, 6);
+
   return (
     <div className="px-0 py-0 sm:py-0">
       <EquipmentDetailView
@@ -69,6 +84,7 @@ export default async function EquipmentDetailPage({ params }: Props) {
         models={models}
         relatedEquipment={relatedEquipment}
         relatedProducts={relatedProducts}
+        relatedPollutions={relatedPollutions}
       />
     </div>
   );

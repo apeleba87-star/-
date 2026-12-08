@@ -4,9 +4,9 @@ import { buildPageMetadata } from "@/lib/seo";
 export const revalidate = 3600;
 
 export const metadata = buildPageMetadata({
-  title: "클린아이덱스 — 오염·재질·세제·장소로 찾는 청소법",
+  title: "클린아이덱스 — 이 오염에 무슨 약 쓰지?",
   description:
-    "오염·재질·세제·장소로 청소 방법을 검색합니다. 레시피·사례·견적 문의까지.",
+    "현장 실무자용 세정 약품·장비 인덱스. 오염으로 찾거나 제품·장비명으로 찾으세요.",
   path: "/",
 });
 

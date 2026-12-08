@@ -15,10 +15,11 @@ import {
 import {
   applySalesToProduct,
   getProductSalesMap,
-  resolveProductPurchase,
 } from "@/lib/knowledge-hub/product-sales";
+import { resolveProductPurchase } from "@/lib/knowledge-hub/product-buy-path";
 import { getProductBeforeAfter } from "@/lib/knowledge-hub/media/product-before-after";
 import { listQuestionsForProduct } from "@/lib/questions/queries";
+import { listPublishedEquipment } from "@/lib/knowledge-hub/equipment/catalog";
 import { buildPageMetadata } from "@/lib/seo";
 
 export const revalidate = 3600;
@@ -109,13 +110,15 @@ export default async function ProductDetailPage({ params }: Props) {
   const { id } = await params;
 
   // 카탈로그·판매·전후·관련글·질문을 병렬로 — 순차 await 제거
-  const [allProducts, salesMap, productBeforeAfter, blogs, relatedQuestions] = await Promise.all([
-    listMergedProducts(),
-    getProductSalesMap(),
-    getProductBeforeAfter(id),
-    listPublishedEduBlogPostsForProduct(id, 4).catch(() => []),
-    listQuestionsForProduct(id).catch(() => []),
-  ]);
+  const [allProducts, salesMap, productBeforeAfter, blogs, relatedQuestions, allEquipment] =
+    await Promise.all([
+      listMergedProducts(),
+      getProductSalesMap(),
+      getProductBeforeAfter(id),
+      listPublishedEduBlogPostsForProduct(id, 4).catch(() => []),
+      listQuestionsForProduct(id).catch(() => []),
+      listPublishedEquipment().catch(() => []),
+    ]);
 
   const base = allProducts.find((p) => p.id === id);
   if (!base) notFound();
@@ -182,6 +185,20 @@ export default async function ProductDetailPage({ params }: Props) {
     readTime: "4분 읽기",
   }));
 
+  const relatedEquipment: ProductExploreLink[] = allEquipment
+    .filter((e) => {
+      if ((e.relatedProductIds ?? []).includes(id)) return true;
+      return (e.contaminantIds ?? []).some((c) => allSourceIds.has(c));
+    })
+    .slice(0, 6)
+    .map((e) => ({
+      href: `/equipment/${e.id}`,
+      title: e.name,
+      subtitle: "장비",
+      category: "장비",
+      desc: e.summary?.slice(0, 70) || "함께 쓰는 장비",
+    }));
+
   return (
     <div className="px-0 py-0 sm:py-0">
       <ProductDetailView
@@ -191,6 +208,7 @@ export default async function ProductDetailPage({ params }: Props) {
         productBeforeAfter={productBeforeAfter}
         relatedProducts={relatedProducts}
         relatedPollutions={relatedPollutions}
+        relatedEquipment={relatedEquipment}
         relatedBlogs={relatedBlogs}
         relatedQuestions={relatedQuestions}
       />

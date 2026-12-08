@@ -24,6 +24,9 @@ export default async function EquipmentHubPage() {
     listPublishedEquipmentModels(),
   ]);
 
+  const equipmentNameById = new Map(equipment.map((e) => [e.id, e.name]));
+  const equipmentCategoryById = new Map(equipment.map((e) => [e.id, e.categoryId]));
+
   const modelCountByEq = new Map<string, number>();
   for (const m of models) {
     modelCountByEq.set(m.equipmentId, (modelCountByEq.get(m.equipmentId) ?? 0) + 1);
@@ -41,24 +44,44 @@ export default async function EquipmentHubPage() {
     modelCount: modelCountByEq.get(e.id) ?? 0,
   }));
 
+  const modelCards = models
+    .filter((m) => equipmentNameById.has(m.equipmentId))
+    .map((m) => {
+      const categoryId = equipmentCategoryById.get(m.equipmentId)!;
+      return {
+        id: m.id,
+        equipmentId: m.equipmentId,
+        equipmentName: equipmentNameById.get(m.equipmentId) ?? m.equipmentId,
+        categoryId,
+        categoryName: categoryLabel(categoryId),
+        brand: m.brand,
+        name: m.name,
+        summary: m.summary,
+        bestFor: m.bestFor,
+        imageUrl: m.imageUrl ?? null,
+      };
+    });
+
   const tabs = [
     { id: "" as const, name: "전체" },
     ...categories.map((c) => ({ id: c.id, name: c.name, blurb: c.blurb })),
   ];
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-10 pt-6">
-      <Suspense
-        fallback={
-          <div className="animate-pulse space-y-4">
-            <div className="h-9 w-40 rounded bg-slate-200" />
-            <div className="h-12 rounded-2xl bg-slate-100" />
-            <div className="h-40 rounded-3xl bg-slate-100" />
-          </div>
-        }
-      >
-        <EquipmentCatalog items={items} categories={tabs} />
-      </Suspense>
+    <div className="min-h-screen bg-[#f2f4f6]">
+      <div className="mx-auto max-w-3xl px-4 pb-10 pt-6">
+        <Suspense
+          fallback={
+            <div className="animate-pulse space-y-4">
+              <div className="h-9 w-40 rounded bg-slate-200" />
+              <div className="h-12 rounded-2xl bg-slate-100" />
+              <div className="h-40 rounded-3xl bg-slate-100" />
+            </div>
+          }
+        >
+          <EquipmentCatalog items={items} models={modelCards} categories={tabs} />
+        </Suspense>
+      </div>
     </div>
   );
 }

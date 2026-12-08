@@ -1,141 +1,164 @@
 import Link from "next/link";
-import { Beaker, Building2, ChevronRight, Droplets, Layers, Wrench } from "lucide-react";
-import GuideSearch from "@/components/knowledge-hub/GuideSearch";
+import { Beaker, ChevronRight, Droplets, MessageCircleQuestion, Wrench } from "lucide-react";
 
 /**
- * 직관 우선: 오염 / 재질 / 세제 / 장소 갈래 → 검색은 보조 → 견적은 맨 아래
+ * 현장 실무자용 홈 — 오염·제품·장비 입구.
+ * 허브(재질·장소·견적 등)는 메뉴/홈에서 숨김.
  */
 export default function KnowledgeHubHome() {
   return (
-    <main className="min-h-screen bg-slate-50">
-      <section className="page-shell pb-16 pt-12 sm:pb-20 sm:pt-20">
-        <div className="mx-auto max-w-lg">
-          <p className="text-center text-xl font-black tracking-tight text-teal-800">클린아이덱스</p>
-          <h1 className="mt-4 text-center text-3xl font-black leading-tight tracking-tight text-slate-950 sm:text-4xl">
-            무엇을 청소하시나요?
-          </h1>
-          <p className="mt-3 text-center text-base text-slate-600">
-            아는 것부터 선택하면 됩니다.
-          </p>
+    <main className="min-h-screen bg-[#f2f4f6]">
+      <section className="mx-auto max-w-lg px-4 pb-16 pt-10 sm:max-w-3xl sm:pb-20 sm:pt-14 lg:max-w-5xl">
+        <p className="text-[13px] font-semibold text-[#8b95a1]">현장용 세정 약품·장비 인덱스</p>
+        <h1 className="mt-2 text-[1.75rem] font-extrabold leading-tight tracking-tight text-[#191f28] sm:text-4xl">
+          이 오염에
+          <br className="sm:hidden" /> 무슨 약 쓰지?
+        </h1>
+        <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[#8b95a1] sm:text-base">
+          오염으로 찾거나, 약품·장비명으로 찾으세요. 도착은 쓸 제품과 장비입니다.
+        </p>
 
-          <nav className="mt-8 space-y-3" aria-label="찾기 방법">
-            <Link
-              href="/pollution"
-              className="group flex items-stretch gap-4 rounded-3xl border-2 border-slate-900 bg-white p-5 transition hover:bg-teal-50 active:scale-[0.99] sm:p-6"
-            >
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-teal-800 text-white transition group-hover:scale-105">
-                <Droplets className="h-7 w-7" aria-hidden />
-              </span>
-              <span className="min-w-0 flex-1 text-left">
-                <span className="block text-2xl font-black text-slate-950">오염으로 찾기</span>
-                <span className="mt-1 block text-base text-slate-600">석회 · 곰팡이 · 기름때 · 물때</span>
-              </span>
-              <ChevronRight
-                className="mt-4 h-6 w-6 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-teal-800"
-                aria-hidden
-              />
-            </Link>
+        <div className="mt-6 grid gap-2 sm:grid-cols-2 sm:gap-3">
+          <Link
+            href="/pollution"
+            className={`flex min-h-[52px] items-center justify-center rounded-2xl bg-[#3182f6] px-4 text-[15px] font-bold text-white transition hover:bg-[#1b64da] active:scale-[0.99] sm:min-h-[56px]`}
+          >
+            오염으로 찾기
+          </Link>
+          <Link
+            href="/products"
+            className="flex min-h-[52px] items-center justify-center rounded-2xl border border-[#e5e8eb] bg-white px-4 text-[15px] font-bold text-[#191f28] transition hover:bg-[#f9fafb] active:scale-[0.99] sm:min-h-[56px]"
+          >
+            제품·약품 찾기
+          </Link>
+        </div>
 
-            <Link
-              href="/materials"
-              className="group flex items-stretch gap-4 rounded-3xl border-2 border-slate-900 bg-white p-5 transition hover:bg-teal-50 active:scale-[0.99] sm:p-6"
-            >
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-teal-800 text-white transition group-hover:scale-105">
-                <Layers className="h-7 w-7" aria-hidden />
-              </span>
-              <span className="min-w-0 flex-1 text-left">
-                <span className="block text-2xl font-black text-slate-950">재질로 찾기</span>
-                <span className="mt-1 block text-base text-slate-600">금기 · 권장 · 대리석 · 스테인레스</span>
-              </span>
-              <ChevronRight
-                className="mt-4 h-6 w-6 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-teal-800"
-                aria-hidden
-              />
-            </Link>
+        <nav className="mt-8 overflow-hidden rounded-2xl bg-white" aria-label="주요 찾기">
+          <HomeRow
+            href="/pollution"
+            title="오염"
+            desc="요석 · 석회 · 니코틴 · 분진"
+            Icon={Droplets}
+          />
+          <HomeRow
+            href="/products"
+            title="제품"
+            desc="세정제 · 희석 · pH · 사용법"
+            Icon={Beaker}
+          />
+          <HomeRow
+            href="/equipment"
+            title="장비"
+            desc="청소기 · 고압 · 기종별 스펙"
+            Icon={Wrench}
+            last={false}
+          />
+          <HomeRow
+            href="/questions"
+            title="질문"
+            desc="현장에서 막히면"
+            Icon={MessageCircleQuestion}
+            last
+          />
+        </nav>
 
-            <Link
-              href="/products"
-              className="group flex items-stretch gap-4 rounded-3xl border-2 border-slate-900 bg-white p-5 transition hover:bg-teal-50 active:scale-[0.99] sm:p-6"
-            >
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-teal-800 text-white transition group-hover:scale-105">
-                <Beaker className="h-7 w-7" aria-hidden />
-              </span>
-              <span className="min-w-0 flex-1 text-left">
-                <span className="block text-2xl font-black text-slate-950">청소 세제로 찾기</span>
-                <span className="mt-1 block text-base text-slate-600">토네이도 · 비노신 · 그라셋 등</span>
-              </span>
-              <ChevronRight
-                className="mt-4 h-6 w-6 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-teal-800"
-                aria-hidden
-              />
-            </Link>
+        <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[14px] font-semibold text-[#4e5968]">
+          <Link href="/blog" className="underline-offset-2 hover:text-[#191f28] hover:underline">
+            블로그
+          </Link>
+          <span className="text-[#e5e8eb]" aria-hidden>
+            |
+          </span>
+          <Link href="/ai-blog" className="underline-offset-2 hover:text-[#191f28] hover:underline">
+            AI 블로그
+          </Link>
+        </div>
 
-            <Link
-              href="/equipment"
-              className="group flex items-stretch gap-4 rounded-3xl border-2 border-slate-900 bg-white p-5 transition hover:bg-teal-50 active:scale-[0.99] sm:p-6"
-            >
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-teal-800 text-white transition group-hover:scale-105">
-                <Wrench className="h-7 w-7" aria-hidden />
-              </span>
-              <span className="min-w-0 flex-1 text-left">
-                <span className="block text-2xl font-black text-slate-950">청소장비로 찾기</span>
-                <span className="mt-1 block text-base text-slate-600">건습식 청소기 · 돌돌이 · 고압세척기</span>
-              </span>
-              <ChevronRight
-                className="mt-4 h-6 w-6 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-teal-800"
-                aria-hidden
-              />
-            </Link>
-
-            <Link
-              href="/places"
-              className="group flex items-stretch gap-4 rounded-3xl border-2 border-slate-900 bg-white p-5 transition hover:bg-teal-50 active:scale-[0.99] sm:p-6"
-            >
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-teal-800 text-white transition group-hover:scale-105">
-                <Building2 className="h-7 w-7" aria-hidden />
-              </span>
-              <span className="min-w-0 flex-1 text-left">
-                <span className="block text-2xl font-black text-slate-950">장소별로 찾기</span>
-                <span className="mt-1 block text-base text-slate-600">사무실 · 헬스장 · 학원 · 걸레질 루틴</span>
-              </span>
-              <ChevronRight
-                className="mt-4 h-6 w-6 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-teal-800"
-                aria-hidden
-              />
-            </Link>
-          </nav>
-
-          <div className="mt-5">
-            <Link
-              href="/blog"
-              className="flex min-h-[56px] w-full items-center justify-center rounded-2xl border-2 border-teal-800 bg-teal-800 px-5 py-4 text-xl font-black text-white transition hover:bg-teal-900 active:scale-[0.99] sm:min-h-[64px] sm:text-2xl"
-            >
-              청소지식
-            </Link>
+        {/* 웹: 오염 | 제품 자주 찾기 힌트 */}
+        <div className="mt-10 hidden gap-4 lg:grid lg:grid-cols-2">
+          <div className="overflow-hidden rounded-2xl bg-white">
+            <p className="border-b border-[#e5e8eb] px-4 py-3 text-[14px] font-extrabold text-[#191f28]">
+              자주 찾는 오염
+            </p>
+            <ul className="divide-y divide-[#e5e8eb] text-[14px]">
+              <QuickLink href="/pollution" label="변기 요석" hint="산성 계열" />
+              <QuickLink href="/pollution" label="창틀 석회" hint="유리·샷시" />
+              <QuickLink href="/pollution" label="천장 니코틴" hint="알칼리·박리" />
+              <QuickLink href="/pollution" label="공사 분진" hint="건식 후 습식" last />
+            </ul>
           </div>
-
-          <details className="group mt-6">
-            <summary className="cursor-pointer list-none text-center text-sm font-bold text-slate-500 marker:content-none hover:text-teal-800 [&::-webkit-details-marker]:hidden">
-              또는 검색하기
-              <span className="ml-1 inline-block transition group-open:rotate-180">▾</span>
-            </summary>
-            <div className="mt-4">
-              <GuideSearch variant="hero" autoFocus={false} />
-            </div>
-          </details>
-
-          <p className="mt-12 text-center text-sm text-slate-500">
-            견적이 필요하면{" "}
-            <Link href="/inquiry/regular" className="font-bold text-slate-700 underline-offset-2 hover:text-teal-800 hover:underline">
-              정기
-            </Link>
-            {" · "}
-            <Link href="/inquiry/move-in" className="font-bold text-slate-700 underline-offset-2 hover:text-teal-800 hover:underline">
-              입주
-            </Link>
-          </p>
+          <div className="overflow-hidden rounded-2xl bg-white">
+            <p className="border-b border-[#e5e8eb] px-4 py-3 text-[14px] font-extrabold text-[#191f28]">
+              자주 찾는 제품
+            </p>
+            <ul className="divide-y divide-[#e5e8eb] text-[14px]">
+              <QuickLink href="/products/kiehl-sanikal" label="Kiehl Sanikal" hint="산성 · 요석" />
+              <QuickLink href="/products/kiehl-kallinex" label="Kiehl Kallinex" hint="석회·요석" />
+              <QuickLink href="/products/pb-1" label="PB-1" hint="찌든 때" />
+              <QuickLink href="/equipment" label="장비 전체 보기" hint="기종·스펙" last />
+            </ul>
+          </div>
         </div>
       </section>
     </main>
+  );
+}
+
+function HomeRow({
+  href,
+  title,
+  desc,
+  Icon,
+  last = false,
+}: {
+  href: string;
+  title: string;
+  desc: string;
+  Icon: typeof Droplets;
+  last?: boolean;
+}) {
+  return (
+    <Link
+      href={href}
+      className={`flex items-center gap-3 px-4 py-3.5 transition hover:bg-[#f9fafb] active:bg-[#f2f4f6] ${
+        last ? "" : "border-b border-[#e5e8eb]"
+      }`}
+    >
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#f2f4f6] text-[#4e5968]">
+        <Icon className="h-5 w-5" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1 text-left">
+        <span className="block text-[16px] font-bold tracking-tight text-[#191f28]">{title}</span>
+        <span className="mt-0.5 block text-[13px] text-[#8b95a1]">{desc}</span>
+      </span>
+      <ChevronRight className="h-5 w-5 shrink-0 text-[#b0b8c1]" aria-hidden />
+    </Link>
+  );
+}
+
+function QuickLink({
+  href,
+  label,
+  hint,
+  last = false,
+}: {
+  href: string;
+  label: string;
+  hint: string;
+  last?: boolean;
+}) {
+  return (
+    <li className={last ? "" : undefined}>
+      <Link
+        href={href}
+        className="flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-[#f9fafb]"
+      >
+        <span>
+          <span className="block font-bold text-[#191f28]">{label}</span>
+          <span className="text-[13px] text-[#8b95a1]">{hint}</span>
+        </span>
+        <ChevronRight className="h-4 w-4 text-[#b0b8c1]" aria-hidden />
+      </Link>
+    </li>
   );
 }

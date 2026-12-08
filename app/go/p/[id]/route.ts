@@ -13,7 +13,7 @@ export async function GET(req: NextRequest, ctx: RouteCtx) {
   const from = req.nextUrl.searchParams.get("from") ?? "go_p";
   const product = await getProductById(id);
   if (!product) {
-    return NextResponse.redirect(new URL("/services", req.url), 302);
+    return NextResponse.redirect(new URL("/products", req.url), 302);
   }
 
   // 등록된 구매 링크가 있으면 그걸 우선 (클릭 집계 포함)
@@ -52,5 +52,5 @@ export async function GET(req: NextRequest, ctx: RouteCtx) {
     return NextResponse.redirect(destination, 302);
   }
 
-  return NextResponse.redirect(new URL("/services", req.url), 302);
+  return NextResponse.redirect(new URL(`/products/${encodeURIComponent(id)}`, req.url), 302);
 }

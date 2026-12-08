@@ -47,30 +47,30 @@ export default async function EduBlogCategoryPage({ params }: Props) {
   const categoryLabelById = new Map([[category.id, category.name]]);
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-teal-50/30">
+    <main className="min-h-screen bg-[#f2f4f6]">
       <div className="page-shell py-6 sm:py-10">
-        <nav className="mb-6 text-sm font-medium text-slate-500">
-          <Link href="/" className="hover:text-teal-700">
+        <nav className="mb-6 text-[13px] font-medium text-[#8b95a1]">
+          <Link href="/" className="hover:text-[#191f28]">
             홈
           </Link>
           <span className="mx-2">/</span>
-          <Link href="/blog" className="hover:text-teal-700">
+          <Link href="/blog" className="hover:text-[#191f28]">
             {EDU_BLOG_KNOWLEDGE_LABEL}
           </Link>
           <span className="mx-2">/</span>
-          <span className="text-slate-800">{category.name}</span>
+          <span className="text-[#191f28]">{category.name}</span>
         </nav>
 
-        <header className="rounded-3xl border border-teal-100 bg-gradient-to-br from-teal-50 via-white to-emerald-50 p-6 sm:p-8">
-          <h1 className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
+        <header className="mb-2">
+          <h1 className="text-[1.75rem] font-extrabold tracking-tight text-[#191f28] sm:text-4xl">
             {category.name}
           </h1>
           {category.description ? (
-            <p className="mt-3 max-w-xl text-base leading-relaxed text-slate-600">
+            <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-[#8b95a1]">
               {category.description}
             </p>
           ) : null}
-          <p className="mt-2 text-sm font-bold text-teal-800">{posts.length}개 글</p>
+          <p className="mt-2 text-[13px] font-bold text-[#4e5968]">{posts.length}개 글</p>
         </header>
 
         {posts.length === 0 ? (

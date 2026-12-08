@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { eduBlogPath, eduIntentLabel } from "@/lib/edu-blog/constants";
 import type { EduBlogPost } from "@/lib/edu-blog/queries";
 
@@ -16,56 +16,67 @@ export default function EduBlogNextRelated({
 }: Props) {
   if (!nextPost && relatedPosts.length === 0) return null;
 
+  const rows: { key: string; href: string; badge: string; title: string; hint?: string; next?: boolean }[] =
+    [];
+  if (nextPost) {
+    rows.push({
+      key: nextPost.id,
+      href: postPath(nextPost.slug),
+      badge: "다음",
+      title: nextPost.title,
+      hint: eduIntentLabel(nextPost.edu_intent) || undefined,
+      next: true,
+    });
+  }
+  for (const post of relatedPosts) {
+    rows.push({
+      key: post.id,
+      href: postPath(post.slug),
+      badge: "관련",
+      title: post.title,
+      hint: eduIntentLabel(post.edu_intent) || undefined,
+    });
+  }
+
   return (
     <section
       id="edu-blog-next-section"
-      className="mt-12 scroll-mt-24 space-y-5 border-t border-slate-200 pt-8"
+      className="mt-12 scroll-mt-24 space-y-3"
       aria-labelledby="edu-blog-next-heading"
     >
       <h2
         id="edu-blog-next-heading"
-        className="border-l-4 border-teal-500 pl-3 text-xl font-black text-slate-900"
+        className="text-[15px] font-extrabold tracking-tight text-[#191f28]"
       >
         다음 글
       </h2>
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {nextPost ? (
-          <li>
+      <ul className="overflow-hidden rounded-2xl bg-white">
+        {rows.map((row, i) => (
+          <li key={row.key} className={i < rows.length - 1 ? "border-b border-[#e5e8eb]" : undefined}>
             <Link
-              href={postPath(nextPost.slug)}
-              className="group flex min-h-[44px] flex-col gap-1.5 rounded-2xl border border-teal-500 bg-gradient-to-br from-teal-600 to-emerald-600 p-4 text-white shadow-md shadow-emerald-900/15 transition hover:shadow-lg hover:brightness-105"
+              href={row.href}
+              className={`flex items-center gap-3 px-4 py-3.5 transition hover:bg-[#f9fafb] active:bg-[#f2f4f6] ${
+                row.next ? "bg-[#e8f3ff]/60" : ""
+              }`}
             >
-              <span className="inline-flex w-fit rounded-full bg-white/20 px-2 py-0.5 text-xs font-bold text-white">
-                다음
+              <span
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] text-[11px] font-bold ${
+                  row.next
+                    ? "bg-[#3182f6] text-white"
+                    : "bg-[#f2f4f6] text-[#4e5968]"
+                }`}
+              >
+                {row.badge}
               </span>
-              <span className="flex items-start justify-between gap-2">
-                <span className="font-bold text-white">{nextPost.title}</span>
-                <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-white" aria-hidden />
-              </span>
-              {eduIntentLabel(nextPost.edu_intent) ? (
-                <span className="text-xs font-medium text-teal-50/90">
-                  {eduIntentLabel(nextPost.edu_intent)}
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-bold tracking-tight text-[#191f28]">
+                  {row.title}
                 </span>
-              ) : null}
-            </Link>
-          </li>
-        ) : null}
-        {relatedPosts.map((post) => (
-          <li key={post.id}>
-            <Link
-              href={postPath(post.slug)}
-              className="group flex min-h-[44px] flex-col gap-1 rounded-2xl border border-slate-200 bg-slate-50 p-4 shadow-sm transition hover:border-teal-300 hover:bg-white hover:shadow-md"
-            >
-              <span className="text-xs font-bold text-slate-500">관련</span>
-              <span className="flex items-start justify-between gap-2">
-                <span className="font-bold text-slate-900 group-hover:text-teal-800">
-                  {post.title}
-                </span>
-                <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 group-hover:text-teal-600" aria-hidden />
+                {row.hint ? (
+                  <span className="mt-0.5 block text-[13px] text-[#8b95a1]">{row.hint}</span>
+                ) : null}
               </span>
-              {eduIntentLabel(post.edu_intent) ? (
-                <span className="text-xs text-slate-500">{eduIntentLabel(post.edu_intent)}</span>
-              ) : null}
+              <ChevronRight className="h-5 w-5 shrink-0 text-[#b0b8c1]" aria-hidden />
             </Link>
           </li>
         ))}

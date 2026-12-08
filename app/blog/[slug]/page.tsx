@@ -8,6 +8,10 @@ import {
   listPublishedEduBlogPosts,
 } from "@/lib/edu-blog/queries";
 import { listMergedProducts } from "@/lib/knowledge-hub/product-catalog";
+import {
+  applySalesToProduct,
+  getProductSalesMap,
+} from "@/lib/knowledge-hub/product-sales";
 import { buildPageMetadata } from "@/lib/seo";
 
 export const revalidate = 3600;
@@ -49,22 +53,26 @@ export default async function BlogPostPage({ params }: Props) {
     .map((s) => bySlug.get(s))
     .filter((p): p is NonNullable<typeof p> => p != null);
 
-  const allProducts = await listMergedProducts();
+  const [allProducts, salesMap] = await Promise.all([
+    listMergedProducts(),
+    getProductSalesMap(),
+  ]);
   const productMap = new Map(allProducts.map((p) => [p.id, p]));
   const products = post.product_ids
     .map((id) => productMap.get(id))
-    .filter((p): p is NonNullable<typeof p> => p != null && p.status !== "draft");
+    .filter((p): p is NonNullable<typeof p> => p != null && p.status !== "draft")
+    .map((p) => applySalesToProduct(p, salesMap));
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-teal-50/40">
+    <main className="min-h-screen bg-[#f2f4f6]">
       <div className="page-shell py-6 sm:py-10">
-        <nav className="mb-6 text-sm font-medium text-slate-500">
-          <Link href="/" className="hover:text-teal-700">
+        <nav className="mb-6 text-[13px] font-medium text-[#8b95a1]">
+          <Link href="/" className="hover:text-[#191f28]">
             홈
           </Link>
           <span className="mx-2">/</span>
-          <Link href="/blog" className="hover:text-teal-700">
-            청소지식
+          <Link href="/blog" className="hover:text-[#191f28]">
+            블로그
           </Link>
           <span className="mx-2">/</span>
           <span className="line-clamp-1 text-slate-800">{post.title}</span>

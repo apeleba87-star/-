@@ -3,29 +3,16 @@
  * 1단계: impression, click
  */
 
+import { getOrCreateSessionId, getOrCreateVisitorId } from "@/lib/analytics/visitor-ids";
+
 const EVENT_API = "/api/ads/event";
 
-const SESSION_KEY = "ad_session_id";
-const VISITOR_KEY = "ad_visitor_id";
-
 function getSessionId(): string {
-  if (typeof window === "undefined") return "";
-  let s = sessionStorage.getItem(SESSION_KEY);
-  if (!s) {
-    s = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
-    sessionStorage.setItem(SESSION_KEY, s);
-  }
-  return s;
+  return getOrCreateSessionId();
 }
 
 function getVisitorId(): string {
-  if (typeof window === "undefined") return "";
-  let v = localStorage.getItem(VISITOR_KEY);
-  if (!v) {
-    v = crypto.randomUUID?.() ?? `v-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
-    localStorage.setItem(VISITOR_KEY, v);
-  }
-  return v;
+  return getOrCreateVisitorId();
 }
 
 export type AdEventPayload = {

@@ -35,7 +35,7 @@ export default async function NewQuestionPage({ searchParams }: Props) {
         <p className="mt-2 text-sm text-slate-600">질문 작성은 회원만 가능합니다.</p>
         <Link
           href={`/login?next=${encodeURIComponent(next)}`}
-          className="mt-6 inline-flex rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white"
+          className="mt-6 inline-flex rounded-xl bg-[#3182f6] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#1b64da]"
         >
           로그인
         </Link>
@@ -67,14 +67,14 @@ export default async function NewQuestionPage({ searchParams }: Props) {
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-teal-50/30">
+    <main className="min-h-screen bg-[#f2f4f6]">
       <div className="mx-auto max-w-2xl px-4 py-10 sm:py-14">
-        <nav className="mb-5 text-sm font-medium text-slate-500">
-          <Link href="/questions" className="hover:text-teal-700">
+        <nav className="mb-5 text-[13px] font-medium text-[#8b95a1]">
+          <Link href="/questions" className="hover:text-[#191f28]">
             ← 질문 목록
           </Link>
         </nav>
-        <h1 className="text-3xl font-black tracking-tight text-slate-950">
+        <h1 className="text-[1.75rem] font-extrabold tracking-tight text-[#191f28] sm:text-3xl">
           질문 작성
         </h1>
         <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">

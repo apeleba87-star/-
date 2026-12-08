@@ -1,17 +1,11 @@
 import {
   Beaker,
   BookOpen,
-  Briefcase,
   Droplets,
-  FileText,
-  Gavel,
   Home,
-  Layers,
   MessageCircleQuestion,
   PenLine,
-  Sparkles,
-  Trophy,
-  Calculator,
+  Wrench,
 } from "lucide-react";
 import { KNOWLEDGE_NAV, PRACTICE_NAV } from "@/lib/edu-blog/constants";
 
@@ -53,146 +47,70 @@ export type PrimaryNavLink = { kind: "link"; adminOnly?: boolean } & NavItem;
 
 export type PrimaryNavEntry = PrimaryNavLink | NavGroup | NavMegaGroup;
 
-/** 렌더용: 청소지식·청소업 실무는 한 덩어리로 붙여서 줄바꿈돼도 서로 아래로 안 떨어지게 한다. */
+/** @deprecated 실무 메뉴 제거 후에도 Header 호환용으로 유지 */
 export type ClusteredPrimaryNavEntry =
   | PrimaryNavEntry
   | { kind: "siblingCluster"; items: PrimaryNavLink[] };
 
-const SIBLING_LABELS = [KNOWLEDGE_NAV.label, PRACTICE_NAV.label] as const;
+const LEGACY_SIBLING_LABELS = [KNOWLEDGE_NAV.label, PRACTICE_NAV.label] as const;
 
 export function isKnowledgeOrPracticeLabel(label: string): boolean {
-  return (SIBLING_LABELS as readonly string[]).includes(label);
-}
-
-function isSiblingLabel(label: string): boolean {
-  return isKnowledgeOrPracticeLabel(label);
+  return (LEGACY_SIBLING_LABELS as readonly string[]).includes(label);
 }
 
 export function knowledgePracticeHref(label: string): string | null {
-  if (label === KNOWLEDGE_NAV.label) return KNOWLEDGE_NAV.href;
+  if (label === KNOWLEDGE_NAV.label || label === "블로그") return "/blog";
   if (label === PRACTICE_NAV.label) return PRACTICE_NAV.href;
   return null;
 }
 
+/** 링크만 있으면 그대로 통과. (구 형제 클러스터 로직 호환) */
 export function clusterKnowledgePracticeLinks(
   items: PrimaryNavEntry[],
 ): ClusteredPrimaryNavEntry[] {
-  const out: ClusteredPrimaryNavEntry[] = [];
-  let i = 0;
-  while (i < items.length) {
-    const entry = items[i];
-    if (entry.kind === "link" && isSiblingLabel(entry.label)) {
-      const cluster: PrimaryNavLink[] = [];
-      while (i < items.length) {
-        const cur = items[i];
-        if (cur.kind !== "link" || !isSiblingLabel(cur.label)) break;
-        cluster.push(cur);
-        i += 1;
-      }
-      out.push({ kind: "siblingCluster", items: cluster });
-      continue;
-    }
-    out.push(entry);
-    i += 1;
-  }
-  return out;
+  return items;
 }
 
-function stripNestedKnowledgePractice(items: PrimaryNavEntry[]): PrimaryNavEntry[] {
-  const out: PrimaryNavEntry[] = [];
-  for (const entry of items) {
-    if (entry.kind === "link") {
-      if (!isSiblingLabel(entry.label)) out.push(entry);
-      continue;
-    }
-    if (isSiblingLabel(entry.label)) continue;
-    if (entry.kind === "group") {
-      out.push({
-        ...entry,
-        items: entry.items.filter((item) => !isSiblingLabel(item.label)),
-      });
-      continue;
-    }
-    out.push({
-      ...entry,
-      columns: entry.columns.map((col) => ({
-        ...col,
-        items: col.items.filter((item) => !isSiblingLabel(item.label)),
-      })),
-    });
-  }
-  return out;
-}
-
-/** 드롭다운에 묶여 있어도 상단 형제 링크로 다시 펼친다. */
-export function sanitizePrimaryNavItems(items: PrimaryNavEntry[]): PrimaryNavEntry[] {
-  const cleaned = stripNestedKnowledgePractice(items);
-  const knowledge: PrimaryNavEntry = {
-    kind: "link",
-    href: KNOWLEDGE_NAV.href,
-    label: KNOWLEDGE_NAV.label,
-    Icon: BookOpen,
-  };
-  const practice: PrimaryNavEntry = {
-    kind: "link",
-    href: PRACTICE_NAV.href,
-    label: PRACTICE_NAV.label,
-    Icon: Briefcase,
-  };
-  const categoryIdx = cleaned.findIndex(
-    (entry) => entry.kind === "group" && entry.label === "분류별",
-  );
-  const insertAt = categoryIdx >= 0 ? categoryIdx + 1 : Math.min(2, cleaned.length);
-  const next = [
-    ...cleaned.slice(0, insertAt),
-    knowledge,
-    practice,
-    ...cleaned.slice(insertAt),
-  ];
-  assertKnowledgeAndPracticeAreSiblingLinks(next);
-  return next;
-}
-
-/** 청소지식·청소업 실무를 드롭다운 자식으로 넣으면 앱이 바로 실패한다. */
-export function assertKnowledgeAndPracticeAreSiblingLinks(
+/** 공개 메인 내비 — 허브·전용관 없이 평면 링크만. */
+export function sanitizePrimaryNavItems(
   items: PrimaryNavEntry[],
-): void {
-  for (const entry of items) {
-    if (entry.kind === "link") continue;
-    if (isSiblingLabel(entry.label)) {
-      throw new Error(
-        `[nav] "${entry.label}"는 드롭다운이 아니라 상단 독립 링크여야 합니다.`,
-      );
-    }
-    const children =
-      entry.kind === "group"
-        ? entry.items
-        : entry.columns.flatMap((col) => col.items);
-    for (const child of children) {
-      if (isSiblingLabel(child.label)) {
-        throw new Error(
-          `[nav] "${child.label}"를 "${entry.label}" 하위메뉴로 두면 안 됩니다.`,
-        );
-      }
-    }
-  }
+): PrimaryNavEntry[] {
+  return items.filter((entry) => {
+    if (entry.kind !== "link") return false;
+    if (entry.label === PRACTICE_NAV.label) return false;
+    return true;
+  });
+}
 
-  for (const label of SIBLING_LABELS) {
-    const found = items.find(
-      (entry) => entry.kind === "link" && entry.label === label,
-    );
-    if (!found) {
-      throw new Error(`[nav] 상단에 "${label}" 독립 링크가 없습니다.`);
-    }
-  }
+/** @deprecated 구 assert — 더 이상 practice 형제를 강제하지 않음 */
+export function assertKnowledgeAndPracticeAreSiblingLinks(
+  _items: PrimaryNavEntry[],
+): void {
+  // no-op: 공개 내비에서 청소업 실무를 제거함
 }
 
 /**
- * 데스크톱 가운데 메뉴.
- * 청소지식(/blog)과 청소업 실무(/practice)는 형제 링크 — 한쪽을 다른 쪽 아래로 넣지 말 것.
+ * 현장 실무자용 공개 메뉴.
+ * 제품·장비·오염·블로그·질문 (+ AI 블로그 옆방). 허브·입찰 전용관 제외.
  */
-const RAW_PRIMARY_NAV_ITEMS: PrimaryNavEntry[] = [
+export const PRIMARY_NAV_ITEMS: PrimaryNavEntry[] = sanitizePrimaryNavItems([
   { kind: "link", href: "/", label: "홈", Icon: Home },
+  { kind: "link", href: "/products", label: "제품", Icon: Beaker },
+  { kind: "link", href: "/equipment", label: "장비", Icon: Wrench },
+  { kind: "link", href: "/pollution", label: "오염", Icon: Droplets },
+  {
+    kind: "link",
+    href: "/blog",
+    label: "블로그",
+    shortLabel: "글",
+    Icon: BookOpen,
+  },
+  {
+    kind: "link",
+    href: "/questions",
+    label: "질문",
+    Icon: MessageCircleQuestion,
+  },
   {
     kind: "link",
     href: "/ai-blog",
@@ -200,40 +118,4 @@ const RAW_PRIMARY_NAV_ITEMS: PrimaryNavEntry[] = [
     shortLabel: "AI블로그",
     Icon: PenLine,
   },
-  {
-    kind: "group",
-    label: "분류별",
-    Icon: Beaker,
-    items: [
-      { href: "/products", label: "청소 제품", Icon: Beaker },
-      { href: "/materials", label: "재질별", Icon: Layers },
-      { href: "/pollution", label: "오염별", Icon: Droplets },
-      { href: "/places", label: "장소별", Icon: FileText },
-    ],
-  },
-  { kind: "link", href: "/questions", label: "청소 질문", Icon: MessageCircleQuestion },
-  {
-    kind: "mega",
-    label: "청소업체 전용관",
-    shortLabel: "전용관",
-    Icon: Sparkles,
-    columns: [
-      {
-        title: "주요 기능",
-        items: [
-          { href: "/estimate", label: "견적 계산기", Icon: Calculator },
-        ],
-      },
-      {
-        title: "데이터분석",
-        items: [
-          { href: "/tenders", label: "입찰공고", Icon: Gavel },
-          { href: "/tender-awards", label: "낙찰공고", Icon: Trophy },
-        ],
-      },
-    ],
-  },
-];
-
-export const PRIMARY_NAV_ITEMS: PrimaryNavEntry[] =
-  sanitizePrimaryNavItems(RAW_PRIMARY_NAV_ITEMS);
+]);

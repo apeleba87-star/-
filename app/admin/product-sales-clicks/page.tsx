@@ -33,7 +33,7 @@ export default async function AdminProductSalesClicksPage({
   const from =
     first(sp.from) && /^\d{4}-\d{2}-\d{2}$/.test(first(sp.from)!) ? first(sp.from)! : fromDefault;
 
-  const { byProduct, byDay, total } = await loadProductSalesClickStats({ from, to });
+  const { byProduct, byDay, bySource, total } = await loadProductSalesClickStats({ from, to });
   const nameById = new Map(listProducts().map((p) => [p.id, p.name]));
 
   const presets = [
@@ -47,7 +47,7 @@ export default async function AdminProductSalesClicksPage({
       <div>
         <h1 className="text-2xl font-bold text-slate-900">구매하기 클릭</h1>
         <p className="mt-1 text-sm text-slate-500">
-          제품 상세·레시피·가이드의 구매 CTA 클릭 수입니다. `/go/buy`·`/go/p` 경유분만 집계됩니다.
+          1순위 수익 지표 — 제품 구매 CTA(`/go/buy`·`/go/p`) 클릭. GA4 `product_buy_click`과 병행합니다.
         </p>
       </div>
 
@@ -141,6 +141,34 @@ export default async function AdminProductSalesClicksPage({
                       >
                         상세
                       </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section>
+        <h2 className="mb-3 text-lg font-semibold text-slate-900">출처(source)</h2>
+        {bySource.length === 0 ? (
+          <p className="text-sm text-slate-500">데이터 없음</p>
+        ) : (
+          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50">
+                  <th className="px-4 py-3 font-semibold text-slate-700">from</th>
+                  <th className="px-4 py-3 font-semibold text-slate-700">클릭</th>
+                </tr>
+              </thead>
+              <tbody>
+                {bySource.map((row) => (
+                  <tr key={row.source} className="border-b border-slate-100">
+                    <td className="px-4 py-2.5 font-mono text-xs text-slate-700">{row.source}</td>
+                    <td className="px-4 py-2.5 tabular-nums text-slate-900">
+                      {row.clicks.toLocaleString()}
                     </td>
                   </tr>
                 ))}

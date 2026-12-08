@@ -80,11 +80,21 @@ export type DailyClickAgg = {
   clicks: number;
 };
 
+export type SourceClickAgg = {
+  source: string;
+  clicks: number;
+};
+
 /** 기간별 제품 클릭 집계 */
 export async function loadProductSalesClickStats(opts: {
   from: string; // YYYY-MM-DD
   to: string; // YYYY-MM-DD inclusive
-}): Promise<{ byProduct: ProductClickAgg[]; byDay: DailyClickAgg[]; total: number }> {
+}): Promise<{
+  byProduct: ProductClickAgg[];
+  byDay: DailyClickAgg[];
+  bySource: SourceClickAgg[];
+  total: number;
+}> {
   const supabase = createServiceSupabase();
   const fromIso = `${opts.from}T00:00:00+09:00`;
   // inclusive end-of-day KST
@@ -94,7 +104,7 @@ export async function loadProductSalesClickStats(opts: {
 
   const { data, error } = await supabase
     .from("product_sales_clicks")
-    .select("product_id, session_id, created_at")
+    .select("product_id, session_id, created_at, source")
     .gte("created_at", fromIso)
     .lt("created_at", toIso)
     .order("created_at", { ascending: false })
@@ -102,7 +112,7 @@ export async function loadProductSalesClickStats(opts: {
 
   if (error || !data) {
     console.error("[product_sales_clicks] load failed", error?.message);
-    return { byProduct: [], byDay: [], total: 0 };
+    return { byProduct: [], byDay: [], bySource: [], total: 0 };
   }
 
   const byProductMap = new Map<
@@ -110,8 +120,14 @@ export async function loadProductSalesClickStats(opts: {
     { clicks: number; sessions: Set<string>; last: string | null }
   >();
   const byDayMap = new Map<string, number>();
+  const bySourceMap = new Map<string, number>();
 
-  for (const row of data as { product_id: string; session_id: string | null; created_at: string }[]) {
+  for (const row of data as {
+    product_id: string;
+    session_id: string | null;
+    created_at: string;
+    source: string | null;
+  }[]) {
     const cur = byProductMap.get(row.product_id) ?? {
       clicks: 0,
       sessions: new Set<string>(),
@@ -124,6 +140,9 @@ export async function loadProductSalesClickStats(opts: {
 
     const day = toKstDate(row.created_at);
     byDayMap.set(day, (byDayMap.get(day) ?? 0) + 1);
+
+    const source = (row.source?.trim() || "(없음)").slice(0, 64);
+    bySourceMap.set(source, (bySourceMap.get(source) ?? 0) + 1);
   }
 
   const byProduct: ProductClickAgg[] = [...byProductMap.entries()]
@@ -139,7 +158,11 @@ export async function loadProductSalesClickStats(opts: {
     .map(([day, clicks]) => ({ day, clicks }))
     .sort((a, b) => (a.day < b.day ? 1 : -1));
 
-  return { byProduct, byDay, total: data.length };
+  const bySource: SourceClickAgg[] = [...bySourceMap.entries()]
+    .map(([source, clicks]) => ({ source, clicks }))
+    .sort((a, b) => b.clicks - a.clicks);
+
+  return { byProduct, byDay, bySource, total: data.length };
 }
 
 function toKstDate(iso: string): string {

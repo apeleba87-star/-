@@ -12,7 +12,7 @@ export async function GET(req: NextRequest, ctx: RouteCtx) {
   const from = req.nextUrl.searchParams.get("from");
 
   if (!productId) {
-    return NextResponse.redirect(new URL("/services", req.url), 302);
+    return NextResponse.redirect(new URL("/products", req.url), 302);
   }
 
   const destination = await resolveProductSalesDestination(productId);

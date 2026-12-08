@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { eduBlogPath, eduIntentLabel } from "@/lib/edu-blog/constants";
 import type { EduBlogPost } from "@/lib/edu-blog/queries";
 
@@ -29,7 +29,7 @@ export default function EduBlogPostCards({
   return (
     <ul
       className={
-        useGrid ? "mt-8 grid gap-4 sm:grid-cols-2" : "mx-auto mt-8 max-w-2xl space-y-4"
+        useGrid ? "mt-6 grid gap-3 sm:grid-cols-2" : "mx-auto mt-6 max-w-2xl"
       }
     >
       {posts.map((post) => {
@@ -40,45 +40,42 @@ export default function EduBlogPostCards({
             ? categoryLabelById.get(post.edu_category_id)
             : null;
         return (
-          <li key={post.id}>
+          <li key={post.id} className="overflow-hidden rounded-2xl bg-white">
             <Link
               href={eduBlogPath(post.slug)}
-              className="group flex h-full flex-col rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-teal-200 hover:shadow-md sm:p-6"
+              className="group flex items-center gap-3 px-4 py-4 transition hover:bg-[#f9fafb] active:bg-[#f2f4f6] sm:px-5"
             >
-              {categoryLabel || intent ? (
-                <span className="flex flex-wrap gap-1.5">
-                  {categoryLabel ? (
-                    <span className="inline-flex w-fit rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-bold text-teal-800 ring-1 ring-teal-100">
-                      {categoryLabel}
-                    </span>
-                  ) : null}
-                  {intent ? (
-                    <span className="inline-flex w-fit rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-bold text-violet-800 ring-1 ring-violet-100">
-                      {intent}
-                    </span>
-                  ) : null}
+              <span className="min-w-0 flex-1">
+                {categoryLabel || intent ? (
+                  <span className="flex flex-wrap gap-1.5">
+                    {categoryLabel ? (
+                      <span className="inline-flex rounded-md bg-[#e8f3ff] px-2 py-0.5 text-[11px] font-bold text-[#3182f6]">
+                        {categoryLabel}
+                      </span>
+                    ) : null}
+                    {intent ? (
+                      <span className="inline-flex rounded-md bg-[#f2f4f6] px-2 py-0.5 text-[11px] font-bold text-[#4e5968]">
+                        {intent}
+                      </span>
+                    ) : null}
+                  </span>
+                ) : null}
+                <span className="mt-1 block text-[16px] font-bold leading-snug tracking-tight text-[#191f28] sm:text-[17px]">
+                  {post.title}
                 </span>
-              ) : null}
-              <span className="mt-3 block text-xl font-black leading-snug tracking-tight text-slate-950 group-hover:text-teal-800 sm:text-2xl">
-                {post.title}
-              </span>
-              {excerpt ? (
-                <span className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600">
-                  {excerpt}
-                </span>
-              ) : null}
-              <span className="mt-auto flex items-center justify-between gap-3 pt-5 text-sm">
-                <time dateTime={post.published_at} className="font-medium text-slate-500">
+                {excerpt ? (
+                  <span className="mt-1 block line-clamp-2 text-[13px] leading-5 text-[#8b95a1]">
+                    {excerpt}
+                  </span>
+                ) : null}
+                <time
+                  dateTime={post.published_at}
+                  className="mt-2 block text-[12px] font-medium text-[#b0b8c1]"
+                >
                   {formatDate(post.published_at)}
                 </time>
-                <span className="inline-flex items-center gap-1 font-bold text-teal-800">
-                  읽어보기
-                  <ArrowRight
-                    className="h-4 w-4 transition group-hover:translate-x-0.5"
-                    aria-hidden
-                  />
-                </span>
               </span>
+              <ChevronRight className="h-5 w-5 shrink-0 text-[#b0b8c1]" aria-hidden />
             </Link>
           </li>
         );

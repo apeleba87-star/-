@@ -18,7 +18,6 @@ import { createClient } from "@/lib/supabase";
 import { withAdminNavLabel } from "@/lib/admin-nav-label";
 import HeaderAuth from "./HeaderAuth";
 import NotificationBell from "./notifications/NotificationBell";
-import TenderFocusNavChip from "./TenderFocusNavChip";
 import {
   PRIMARY_NAV_ITEMS,
   clusterKnowledgePracticeLinks,
@@ -71,10 +70,10 @@ function NavLabel({ label, shortLabel }: { label: string; shortLabel?: string })
 }
 
 function navItemClass(active: boolean) {
-  return `flex items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-2 text-[0.8125rem] font-medium xl:gap-1.5 xl:px-2 xl:text-sm ${
+  return `flex items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-2 text-[0.8125rem] font-semibold xl:gap-1.5 xl:px-2.5 xl:text-sm ${
     active
-      ? "bg-gradient-to-r from-teal-500 to-emerald-600 text-white shadow-sm"
-      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+      ? "bg-[#f2f4f6] text-[#191f28]"
+      : "text-[#333d4b] hover:bg-[#f2f4f6] hover:text-[#191f28]"
   }`;
 }
 
@@ -289,7 +288,7 @@ export default function Header() {
   return (
     <>
       <motion.header
-        className="fixed left-0 right-0 top-0 z-50 border-b border-white/20 bg-white/70 backdrop-blur-xl pt-[env(safe-area-inset-top)]"
+        className="fixed left-0 right-0 top-0 z-50 border-b border-[#e5e8eb] bg-white pt-[env(safe-area-inset-top)]"
         initial={{ y: -20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.4 }}
@@ -301,7 +300,7 @@ export default function Header() {
               className="flex min-h-[44px] min-w-0 items-center gap-1.5 touch-manipulation sm:gap-2"
             >
               <motion.span
-                className="relative flex h-9 w-9 shrink-0 overflow-hidden rounded-lg shadow-md ring-1 ring-black/5 lg:h-10 lg:w-10"
+                className="relative flex h-9 w-9 shrink-0 overflow-hidden rounded-[10px] lg:h-10 lg:w-10"
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.98 }}
               >
@@ -315,11 +314,10 @@ export default function Header() {
                   decoding="async"
                 />
               </motion.span>
-              <span className="hidden text-sm font-bold text-slate-800 xs:inline xs:max-w-[10rem] xs:truncate sm:max-w-none sm:overflow-visible sm:whitespace-normal sm:text-base lg:text-lg">
+              <span className="hidden text-sm font-extrabold tracking-tight text-[#191f28] xs:inline xs:max-w-[10rem] xs:truncate sm:max-w-none sm:overflow-visible sm:whitespace-normal sm:text-base lg:text-lg">
                 클린아이덱스
               </span>
             </Link>
-            <TenderFocusNavChip />
           </div>
 
           <nav
@@ -394,9 +392,7 @@ export default function Header() {
                         />
                       </span>
                       <ChevronDown
-                        className={`h-3 w-3 shrink-0 opacity-70 xl:h-3.5 xl:w-3.5 ${
-                          groupActive ? "text-white" : ""
-                        }`}
+                        className="h-3 w-3 shrink-0 opacity-70 xl:h-3.5 xl:w-3.5"
                         aria-hidden
                       />
                     </div>
@@ -452,13 +448,13 @@ export default function Header() {
                                       href={sub.href}
                                       prefetch={true}
                                       role="menuitem"
-                                      className={`flex items-center gap-2 px-3 py-2 text-sm font-medium ${
+                                      className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ${
                                         subActive
-                                          ? "bg-teal-50 text-teal-800"
-                                          : "text-slate-700 hover:bg-slate-50"
+                                          ? "bg-[#f2f4f6] text-[#191f28]"
+                                          : "text-[#333d4b] hover:bg-[#f2f4f6]"
                                       }`}
                                     >
-                                      <sub.Icon className="h-4 w-4 shrink-0 text-slate-500" />
+                                      <sub.Icon className="h-4 w-4 shrink-0 text-[#8b95a1]" />
                                       {sub.label}
                                     </Link>
                                   );
@@ -499,17 +495,17 @@ export default function Header() {
                                 href={sub.href}
                                 prefetch={true}
                                 role="menuitem"
-                                className={`flex items-center gap-2 px-3 py-2 text-sm font-medium ${
+                                className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ${
                                   subActive
-                                    ? "bg-teal-50 text-teal-800"
-                                    : "text-slate-700 hover:bg-slate-50"
+                                    ? "bg-[#f2f4f6] text-[#191f28]"
+                                    : "text-[#333d4b] hover:bg-[#f2f4f6]"
                                 }`}
                               >
-                                <sub.Icon className="h-4 w-4 shrink-0 text-slate-500" />
-                                {sub.label}
-                              </Link>
-                            );
-                          })}
+                        <sub.Icon className="h-4 w-4 shrink-0 text-[#8b95a1]" />
+                        {sub.label}
+                      </Link>
+                    );
+                  })}
                     </div>
                   </div>
                 );
@@ -599,7 +595,7 @@ export default function Header() {
               role="dialog"
               aria-modal="true"
               aria-label="메뉴"
-              className="fixed right-0 top-0 z-[70] flex h-full w-[min(100%,360px)] max-w-full flex-col border-l border-white/20 bg-white/95 pt-[env(safe-area-inset-top,0px)] shadow-2xl backdrop-blur-xl md:hidden"
+              className="fixed right-0 top-0 z-[70] flex h-full w-[min(100%,360px)] max-w-full flex-col border-l border-[#e5e8eb] bg-white pt-[env(safe-area-inset-top,0px)] shadow-2xl md:hidden"
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
@@ -667,20 +663,20 @@ export default function Header() {
                       prefetch={true}
                       className={`flex min-h-[48px] items-center gap-3 rounded-xl py-3 touch-manipulation ${padClass} ${
                         isActive
-                          ? "bg-gradient-to-r from-teal-500/90 to-emerald-600/90 text-white"
-                          : "text-slate-700 hover:bg-slate-100/80 active:bg-slate-200/80"
+                          ? "bg-[#f2f4f6] text-[#191f28]"
+                          : "text-[#333d4b] hover:bg-[#f9fafb] active:bg-[#f2f4f6]"
                       }`}
                       onClick={() => setMenuOpen(false)}
                     >
-                      <item.Icon className={`h-5 w-5 shrink-0 ${isActive ? "text-white" : "text-slate-500"}`} />
-                      <span className="font-medium">{item.label}</span>
+                      <item.Icon className={`h-5 w-5 shrink-0 ${isActive ? "text-[#191f28]" : "text-[#8b95a1]"}`} />
+                      <span className="font-semibold">{item.label}</span>
                     </Link>
                   );
                 })}
 
-                <div className="mt-4 border-t border-slate-200/80 pt-3">
-                  <div className="flex min-h-[40px] items-center gap-2 px-4 pb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    <UserRound className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+                <div className="mt-4 border-t border-[#e5e8eb] pt-3">
+                  <div className="flex min-h-[40px] items-center gap-2 px-4 pb-1 text-xs font-semibold uppercase tracking-wide text-[#8b95a1]">
+                    <UserRound className="h-4 w-4 shrink-0 text-[#b0b8c1]" aria-hidden />
                     계정
                   </div>
                   {isLoggedIn ? (
@@ -690,17 +686,17 @@ export default function Header() {
                         prefetch={true}
                         className={`flex min-h-[48px] items-center gap-3 rounded-xl px-4 py-3 touch-manipulation ${
                           pathname.startsWith("/mypage")
-                            ? "bg-gradient-to-r from-teal-500/90 to-emerald-600/90 text-white"
-                            : "text-slate-700 hover:bg-slate-100/80 active:bg-slate-200/80"
+                            ? "bg-[#f2f4f6] text-[#191f28]"
+                            : "text-[#333d4b] hover:bg-[#f9fafb] active:bg-[#f2f4f6]"
                         }`}
                         onClick={() => setMenuOpen(false)}
                       >
                         <UserRound
                           className={`h-5 w-5 shrink-0 ${
-                            pathname.startsWith("/mypage") ? "text-white" : "text-slate-500"
+                            pathname.startsWith("/mypage") ? "text-[#191f28]" : "text-[#8b95a1]"
                           }`}
                         />
-                        <span className="font-medium">마이페이지</span>
+                        <span className="font-semibold">마이페이지</span>
                       </Link>
                       <Link
                         href="/notifications"

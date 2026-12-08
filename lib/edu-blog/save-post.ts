@@ -189,6 +189,19 @@ export async function saveEduBlogPostCore(
   if (!title) return { ok: false, error: "제목을 입력해 주세요.", status: 400 };
   if (!slug) return { ok: false, error: "슬러그는 필수입니다.", status: 400 };
 
+  const productIds = (input.product_ids ?? [])
+    .map((id) => id.trim())
+    .filter(Boolean);
+  /** 발행(예약 포함) 시 제품 연결 필수 — 초안은 허용 */
+  if (input.publish && productIds.length === 0) {
+    return {
+      ok: false,
+      error:
+        "발행하려면 제품(product_ids)을 1개 이상 연결해야 합니다. 초안으로 저장하려면 발행을 해제하세요.",
+      status: 400,
+    };
+  }
+
   let existingId = input.id?.trim() || null;
   let existingPublishedAt = input.existingPublishedAt ?? null;
 
@@ -208,7 +221,7 @@ export async function saveEduBlogPostCore(
   }
 
   const published_at = resolvePublishedAt({ ...input, existingPublishedAt });
-  const payload = buildPayload(input, published_at);
+  const payload = buildPayload({ ...input, product_ids: productIds }, published_at);
 
   if (existingId) {
     const updated = await updateById(supabase, existingId, payload);

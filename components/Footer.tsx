@@ -1,29 +1,22 @@
 import Link from "next/link";
 
 import FooterAdminLinks from "@/components/FooterAdminLinks";
-import { KNOWLEDGE_NAV, PRACTICE_NAV } from "@/lib/edu-blog/constants";
 import { siteTagline } from "@/lib/seo";
 import { SITE_OPERATOR, operatorSupportEmail } from "@/lib/site/operator";
 
 type FooterLink = { href: string; label: string };
 
 const FOOTER_LINK_CLASS =
-  "text-slate-400 hover:text-teal-300 transition-colors touch-manipulation py-1 text-xs sm:min-h-[44px] sm:py-2 sm:text-sm";
+  "text-slate-400 hover:text-[#3182f6] transition-colors touch-manipulation py-1 text-xs sm:min-h-[44px] sm:py-2 sm:text-sm";
 
-const GUIDE_LINKS: FooterLink[] = [
-  { href: "/products", label: "청소 제품" },
-  { href: "/materials", label: "재질별" },
-  { href: "/pollution", label: "오염별" },
-  { href: "/places", label: "장소별" },
-  { href: "/questions", label: "청소 질문" },
-  { href: KNOWLEDGE_NAV.href, label: KNOWLEDGE_NAV.label },
-  { href: PRACTICE_NAV.href, label: PRACTICE_NAV.label },
-  { href: "/inquiry/move-in", label: "입주청소 문의" },
-];
-
-const CLEANING_BUSINESS_LINKS: FooterLink[] = [
-  { href: "/tenders", label: "입찰 공고" },
-  { href: "/estimate", label: "견적 계산기" },
+/** 공개 얼굴과 동일한 축 — 허브·전용관 제외 */
+const PRIMARY_LINKS: FooterLink[] = [
+  { href: "/products", label: "제품" },
+  { href: "/equipment", label: "장비" },
+  { href: "/pollution", label: "오염" },
+  { href: "/blog", label: "블로그" },
+  { href: "/questions", label: "질문" },
+  { href: "/ai-blog", label: "AI 블로그" },
 ];
 
 const LEGAL_LINKS: FooterLink[] = [
@@ -63,7 +56,7 @@ export default function Footer() {
       <div className="mx-auto max-w-2xl px-3 xs:px-4 sm:px-6 lg:max-w-6xl lg:px-8">
         <div className="flex flex-col gap-3 sm:gap-5">
           <div>
-            <Link href="/" className="text-sm font-semibold text-white hover:text-teal-300 transition-colors sm:text-base">
+            <Link href="/" className="text-sm font-semibold text-white hover:text-[#3182f6] transition-colors sm:text-base">
               클린아이덱스
             </Link>
             <p className="mt-1 hidden text-sm text-slate-400 sm:block">{siteTagline}</p>
@@ -78,7 +71,7 @@ export default function Footer() {
             </summary>
             <div className="mt-2 space-y-2">
               <div className="grid grid-cols-2 gap-x-3 gap-y-0.5">
-                {[...GUIDE_LINKS, ...CLEANING_BUSINESS_LINKS].map((link) => (
+                {PRIMARY_LINKS.map((link) => (
                   <Link key={link.href} href={link.href} className={FOOTER_LINK_CLASS}>
                     {link.label}
                   </Link>
@@ -89,8 +82,7 @@ export default function Footer() {
           </details>
 
           <div className="hidden flex-col gap-4 sm:flex sm:gap-5">
-            <FooterSection title="분류별" links={GUIDE_LINKS} />
-            <FooterSection title="청소업체 전용관" links={CLEANING_BUSINESS_LINKS} />
+            <FooterSection title="찾아보기" links={PRIMARY_LINKS} />
             <FooterAdminLinks />
           </div>
 

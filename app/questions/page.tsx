@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { MessageCircleQuestion } from "lucide-react";
 import QuestionsBoardTable from "@/components/questions/QuestionsBoardTable";
 import ReportListPagination from "@/components/report/ReportListPagination";
 import {
@@ -110,37 +111,19 @@ export default async function QuestionsListPage({ searchParams }: Props) {
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-teal-50/30">
-      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
-        <nav className="mb-6 text-sm font-medium text-slate-500">
-          <Link href="/" className="hover:text-teal-700">
-            홈
-          </Link>
-          <span className="mx-2">/</span>
-          <span className="text-slate-800">청소 질문</span>
-        </nav>
-
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
-              청소 질문
-            </h1>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
-              제품·오염·재질·장소에 대해 묻고 답합니다.
-            </p>
-          </div>
-          <Link
-            href={questionNewPath()}
-            className="rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-800"
-          >
-            질문하기
-          </Link>
-        </div>
+    <main className="min-h-screen bg-[#f2f4f6]">
+      <div className="mx-auto max-w-3xl px-4 pb-28 pt-6 sm:px-6 sm:pb-32 sm:pt-8">
+        <h1 className="text-[1.75rem] font-extrabold tracking-tight text-[#191f28] sm:text-3xl">
+          질문
+        </h1>
+        <p className="mt-2 text-[14px] text-[#8b95a1]">
+          제품·오염·장비에 대해 묻고 답합니다.
+        </p>
 
         {filterLabel ? (
-          <p className="mt-4 rounded-xl bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700">
+          <p className="mt-4 rounded-2xl bg-white px-4 py-3 text-[14px] font-medium text-[#333d4b]">
             필터 · {filterLabel}{" "}
-            <Link href="/questions" className="ml-2 text-teal-800 hover:underline">
+            <Link href="/questions" className="ml-2 font-bold text-[#3182f6] hover:underline">
               해제
             </Link>
           </p>
@@ -154,6 +137,16 @@ export default async function QuestionsListPage({ searchParams }: Props) {
           pageSize={QUESTIONS_LIST_PAGE_SIZE}
           buildHref={(p) => buildQuestionsPageHref(p, sp)}
         />
+      </div>
+
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">
+        <Link
+          href={questionNewPath()}
+          className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-[#3182f6] px-5 py-3.5 text-[15px] font-extrabold text-white shadow-[0_8px_24px_rgba(49,130,246,0.35)] transition hover:bg-[#1b64da] active:scale-[0.98]"
+        >
+          <MessageCircleQuestion className="h-5 w-5" strokeWidth={2.2} aria-hidden />
+          질문하기
+        </Link>
       </div>
     </main>
   );

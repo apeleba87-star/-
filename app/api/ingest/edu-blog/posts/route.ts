@@ -41,6 +41,7 @@ function asStringArray(v: unknown): string[] {
  * Auth: Authorization: Bearer EDU_BLOG_INGEST_SECRET 또는 x-ingest-secret
  * Body JSON: title, slug, body?, excerpt?, edu_intent?, edu_category_id?,
  *   next_slug?, related_slugs?, product_ids?, publish?=true, publish_at?
+ * 발행(publish true·기본) 시 product_ids 1개 이상 필수. 초안은 publish:false.
  */
 export async function POST(req: NextRequest) {
   if (!verifyEduBlogIngestSecret(req)) {

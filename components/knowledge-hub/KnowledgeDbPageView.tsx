@@ -17,6 +17,8 @@ type Props = {
   body: GuideBodyJson;
   breadcrumb: { href: string; label: string }[];
   footer?: React.ReactNode;
+  /** 상위에서 제목·브레드크럼을 이미 그릴 때 본문만 */
+  hideChrome?: boolean;
 };
 
 function sectionBoxClass(tone?: string) {
@@ -240,61 +242,77 @@ export default function KnowledgeDbPageView({
   body,
   breadcrumb,
   footer,
+  hideChrome = false,
 }: Props) {
   const toc = body.toc?.length && body.toc.length > 3 ? body.toc : null;
   const pageSummary = summary?.length ? summary : body.summary;
 
   return (
     <article className="mx-auto max-w-2xl">
-      <nav className="mb-5 text-sm font-medium text-slate-500">
-        <Link href="/" className="hover:text-teal-700">
-          홈
-        </Link>
-        {breadcrumb.map((b) => (
-          <span key={b.href}>
-            <span className="mx-2">/</span>
-            <Link href={b.href} className="hover:text-teal-700">
-              {b.label}
-            </Link>
-          </span>
-        ))}
-        <span className="mx-2">/</span>
-        <span className="text-slate-800">{h1}</span>
-      </nav>
+      {!hideChrome ? (
+        <nav className="mb-5 text-sm font-medium text-slate-500">
+          <Link href="/" className="hover:text-teal-700">
+            홈
+          </Link>
+          {breadcrumb.map((b) => (
+            <span key={b.href}>
+              <span className="mx-2">/</span>
+              <Link href={b.href} className="hover:text-teal-700">
+                {b.label}
+              </Link>
+            </span>
+          ))}
+          <span className="mx-2">/</span>
+          <span className="text-slate-800">{h1}</span>
+        </nav>
+      ) : null}
 
-      <header className="mb-6">
-        <div className="flex flex-wrap items-center gap-2">
-          {badge ? (
-            <span className="inline-flex rounded-full bg-slate-900 px-3 py-1 text-xs font-bold text-white">
-              {badge}
-            </span>
-          ) : null}
-          {riskLevel ? (
-            <span
-              className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ring-1 ${riskChipClass(riskLevel)}`}
-            >
-              위험도 {RISK_LEVEL_KO[riskLevel] ?? riskLevel}
-              {riskLevel === "high" || riskLevel === "very_high" ? " · 사전 테스트" : ""}
-            </span>
-          ) : null}
-        </div>
-        <h1 className="mt-3 break-keep text-3xl font-black leading-tight tracking-tight text-slate-950 sm:text-4xl">
-          {h1}
-        </h1>
-        {intro ? <p className="mt-3 text-base leading-7 text-slate-600">{intro}</p> : null}
-        {pageSummary?.length ? (
-          <div className="mt-4 flex flex-wrap gap-2">
-            {pageSummary.map((s) => (
-              <span
-                key={s}
-                className="rounded-full bg-white px-3 py-1.5 text-sm font-bold text-slate-800 ring-1 ring-slate-200"
-              >
-                {s}
+      {!hideChrome ? (
+        <header className="mb-6">
+          <div className="flex flex-wrap items-center gap-2">
+            {badge ? (
+              <span className="inline-flex rounded-full bg-slate-900 px-3 py-1 text-xs font-bold text-white">
+                {badge}
               </span>
-            ))}
+            ) : null}
+            {riskLevel ? (
+              <span
+                className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ring-1 ${riskChipClass(riskLevel)}`}
+              >
+                위험도 {RISK_LEVEL_KO[riskLevel] ?? riskLevel}
+                {riskLevel === "high" || riskLevel === "very_high" ? " · 사전 테스트" : ""}
+              </span>
+            ) : null}
           </div>
-        ) : null}
-      </header>
+          <h1 className="mt-3 break-keep text-3xl font-black leading-tight tracking-tight text-slate-950 sm:text-4xl">
+            {h1}
+          </h1>
+          {intro ? <p className="mt-3 text-base leading-7 text-slate-600">{intro}</p> : null}
+          {pageSummary?.length ? (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {pageSummary.map((s) => (
+                <span
+                  key={s}
+                  className="rounded-full bg-white px-3 py-1.5 text-sm font-bold text-slate-800 ring-1 ring-slate-200"
+                >
+                  {s}
+                </span>
+              ))}
+            </div>
+          ) : null}
+        </header>
+      ) : pageSummary?.length ? (
+        <div className="mb-6 flex flex-wrap gap-2 px-3 pt-3">
+          {pageSummary.map((s) => (
+            <span
+              key={s}
+              className="rounded-full bg-[#f2f4f6] px-3 py-1.5 text-sm font-bold text-slate-800"
+            >
+              {s}
+            </span>
+          ))}
+        </div>
+      ) : null}
 
       {toc ? (
         <nav className="mb-6 flex flex-wrap gap-2" aria-label="목차">

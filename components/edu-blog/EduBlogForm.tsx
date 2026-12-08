@@ -219,6 +219,12 @@ export default function EduBlogForm({
       (s) => s && s !== trimmedSlug && s !== nextSlug.trim()
     );
 
+    if (publish && productIds.length === 0) {
+      setError("발행하려면 제품을 1개 이상 연결해야 합니다. 초안만 저장하려면 발행 체크를 해제하세요.");
+      setLoading(false);
+      return;
+    }
+
     const result = await saveEduBlogPost({
       id: post?.id,
       title: title.trim(),
@@ -433,7 +439,17 @@ export default function EduBlogForm({
       </div>
 
       <div>
-        <label className="label">맞는 제품 (기존 카탈로그)</label>
+        <label className="label">
+          맞는 제품 (기존 카탈로그)
+          {publish ? (
+            <span className="ml-1 font-bold text-rose-600">· 발행 시 필수</span>
+          ) : (
+            <span className="ml-1 font-normal text-slate-500">· 초안은 선택</span>
+          )}
+        </label>
+        <p className="mb-2 text-xs text-slate-500">
+          현장 인덱스 기준: 공개 글은 제품 DB와 반드시 연결됩니다.
+        </p>
         <input
           type="search"
           value={productFilter}
@@ -443,6 +459,8 @@ export default function EduBlogForm({
         />
         {productIds.length > 0 ? (
           <p className="mb-2 text-xs text-slate-500">선택 {productIds.length}개 · 선택 항목이 위에 표시됩니다</p>
+        ) : publish ? (
+          <p className="mb-2 text-xs font-medium text-rose-600">제품을 1개 이상 선택해야 발행할 수 있습니다.</p>
         ) : null}
         <div className="max-h-56 space-y-1 overflow-y-auto rounded border border-slate-200 p-2">
           {filteredProducts.map((p) => (

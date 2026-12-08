@@ -12,7 +12,7 @@ export const revalidate = 3600;
 
 export const metadata = buildPageMetadata({
   title: "세정 제품 | 클린아이덱스",
-  description: "전문 세정 제품 검색·용도·희석비율.",
+  description: "브랜드·용도·희석비율로 전문 세정 제품 검색.",
   path: "/products",
 });
 
@@ -47,6 +47,7 @@ export default async function ProductsHubPage() {
   }));
 
   return (
+    <div className="min-h-screen bg-[#f2f4f6]">
     <div className="mx-auto max-w-3xl px-4 pb-10 pt-6">
       <Suspense
         fallback={
@@ -64,6 +65,7 @@ export default async function ProductsHubPage() {
           productIdsByMaterial={productIdsByMaterial}
         />
       </Suspense>
+    </div>
     </div>
   );
 }

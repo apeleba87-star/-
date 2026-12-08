@@ -84,10 +84,10 @@ export default function EduBlogStickyNext({
         type="button"
         onClick={scrollToTarget}
         tabIndex={visible ? 0 : -1}
-        className="flex min-h-[60px] w-full max-w-lg items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-600 px-5 py-3 text-left text-white shadow-lg shadow-emerald-900/25 ring-1 ring-white/20 transition hover:from-teal-500 hover:to-emerald-500"
+        className="flex min-h-[60px] w-full max-w-lg items-center justify-between gap-3 rounded-2xl bg-[#3182f6] px-5 py-3 text-left text-white shadow-[0_1px_2px_rgba(25,31,40,0.08)] transition hover:bg-[#1b64da]"
       >
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-xs font-bold uppercase tracking-wide text-teal-50/90">{label}</span>
+          <span className="text-xs font-bold uppercase tracking-wide text-white/80">{label}</span>
           {shortTitle ? (
             <span className="truncate text-lg font-extrabold sm:text-xl">{shortTitle}</span>
           ) : null}

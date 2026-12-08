@@ -16,14 +16,18 @@ import {
   FileText,
   FlaskConical,
   Home,
-  MessageCircleQuestion,
   Microscope,
   Sparkles,
   Wrench,
 } from "lucide-react";
+import AffiliateDisclosure from "@/components/affiliate/AffiliateDisclosure";
 import ProductPhBadge from "@/components/knowledge-hub/ProductPhBadge";
 import ProductPurchaseBar from "@/components/knowledge-hub/ProductPurchaseBar";
 import KnowledgeHeroImage from "@/components/knowledge-hub/KnowledgeHeroImage";
+import { ensureVisitorCookies } from "@/lib/analytics/visitor-ids";
+import { trackProductBuyClick } from "@/lib/analytics/gtag";
+import { isCoupangPartnersUrl } from "@/lib/affiliate/coupang-disclosure";
+import { brandLabelKo, productNameLabelKo } from "@/lib/knowledge-hub/brand-labels";
 import { BeforeAfterCompareComplete } from "@/components/knowledge-hub/BeforeAfterCompare";
 import type { ProductBeforeAfterPair } from "@/lib/knowledge-hub/media/product-before-after-types";
 import type {
@@ -31,9 +35,11 @@ import type {
   KnowledgeRecipe,
 } from "@/lib/knowledge-hub/cleaning-knowledge/types";
 import { parseProductPh, phColor, type PhInfo } from "@/lib/knowledge-hub/ph-scale";
-import type { ProductPurchaseLink } from "@/lib/knowledge-hub/product-sales";
+import type { ProductPurchaseLink } from "@/lib/knowledge-hub/product-buy-path";
 import ProductQuestionsBlock from "@/components/questions/ProductQuestionsBlock";
+import ExploreNextList from "@/components/knowledge-hub/ExploreNextList";
 import type { QuestionListItem } from "@/lib/questions/types";
+import { questionNewPath, questionPath } from "@/lib/questions/constants";
 
 export type ProductExploreLink = {
   href: string;
@@ -55,17 +61,18 @@ type Props = {
   productBeforeAfter?: ProductBeforeAfterPair | null;
   relatedProducts?: ProductExploreLink[];
   relatedPollutions?: ProductExploreLink[];
+  relatedEquipment?: ProductExploreLink[];
   relatedBlogs?: ProductExploreLink[];
   relatedQuestions?: QuestionListItem[];
 };
 
-const PRIMARY = "#00b894";
-const PRIMARY_DARK = "#00cec9";
-const TEXT = "#1a2a3a";
-const TEXT_SEC = "#6b7a8d";
-const BORDER = "#e8edf3";
-const BG = "#f5f7fb";
-const CARD_SHADOW = "0 2px 12px rgba(26, 42, 58, 0.06)";
+const PRIMARY = "#3182f6";
+const PRIMARY_DARK = "#1b64da";
+const TEXT = "#191f28";
+const TEXT_SEC = "#8b95a1";
+const BORDER = "#e5e8eb";
+const BG = "#f2f4f6";
+const CARD_SHADOW = "0 1px 2px rgba(25, 31, 40, 0.04)";
 
 type SituationTone = {
   accent: string;
@@ -83,8 +90,8 @@ const SITUATION_TONES: SituationTone[] = [
   { accent: "#34495e", soft: "#eef2f5", tagBg: "#e2e8ee", Icon: Wrench },
 ];
 
-const STEP_COLORS = ["#00b894", "#0984e3", "#e17055", "#6c5ce7", "#00cec9", "#fd79a8"];
-const RELATED_PASTELS = ["#eaf4ff", "#eef8ef", "#fff8e8", "#fceff4", "#e9f8f7", "#f3eefc"];
+const STEP_COLORS = ["#3182f6", "#1b64da", "#e17055", "#4e5968", "#00cec9", "#fd79a8"];
+const RELATED_PASTELS = ["#e8f3ff", "#eef8ef", "#fff8e8", "#fceff4", "#f2f4f6", "#eaf4fb"];
 
 function heroBackground(ph: PhInfo | null): { bg: string; fg: string; chipBg: string } {
   if (!ph) {
@@ -258,6 +265,7 @@ export default function ProductDetailView({
   productBeforeAfter = null,
   relatedProducts = [],
   relatedPollutions = [],
+  relatedEquipment = [],
   relatedBlogs = [],
   relatedQuestions = [],
 }: Props) {
@@ -267,9 +275,9 @@ export default function ProductDetailView({
   const [showAllForbidden, setShowAllForbidden] = useState(false);
   const [showProductDesc, setShowProductDesc] = useState(false);
   const [readProgress, setReadProgress] = useState(0);
-  const [showNextBar, setShowNextBar] = useState(false);
   const sectionRefs = useRef<(HTMLElement | null)[]>([]);
 
+  const affiliate = isCoupangPartnersUrl(product.salesUrl);
   const contaminants = cleanPhrases(product.contaminantsRaw ?? []);
   const materials = cleanPhrases(product.materialsRaw ?? []);
   const forbidden = cleanForbidden(product.forbiddenRaw ?? []);
@@ -327,7 +335,6 @@ export default function ProductDetailView({
     }
   }, [product.id, relatedProducts]);
 
-  const nextProduct = visibleRelated[0] ?? null;
   const tabs = [
     { id: "howto", label: "기본 사용법" },
     { id: "situations", label: "상황별 사용법" },
@@ -342,7 +349,6 @@ export default function ProductDetailView({
       const scrollTop = window.scrollY;
       const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
       setReadProgress(scrollHeight > 0 ? Math.min(100, (scrollTop / scrollHeight) * 100) : 0);
-      setShowNextBar(scrollTop > 300);
 
       const offsets = sectionRefs.current.map((r) => (r ? r.offsetTop - 130 : 0));
       let current = 0;
@@ -465,7 +471,7 @@ export default function ProductDetailView({
             />
           ) : null}
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
-            <span style={{ fontSize: 13, fontWeight: 700 }}>{product.brand}</span>
+            <span style={{ fontSize: 13, fontWeight: 700 }}>{brandLabelKo(product.brand)}</span>
             <span
               style={{
                 fontSize: 11,
@@ -490,7 +496,7 @@ export default function ProductDetailView({
                 minWidth: 0,
               }}
             >
-              {product.name}
+              {productNameLabelKo(product.name)}
             </h1>
             {phInfo ? (
               <span style={{ borderRadius: 12, boxShadow: "0 0 0 2px rgba(255,255,255,0.45)", flexShrink: 0 }}>
@@ -501,6 +507,63 @@ export default function ProductDetailView({
           {heroSubtitle ? (
             <p style={{ margin: "10px 0 0", fontSize: 14, lineHeight: 1.5, opacity: 0.92 }}>{heroSubtitle}</p>
           ) : null}
+          {affiliate ? (
+            <div style={{ marginTop: 14 }}>
+              <AffiliateDisclosure variant="banner" />
+            </div>
+          ) : null}
+          {purchase ? (
+            <div style={{ marginTop: 16 }}>
+              {affiliate ? (
+                <div style={{ marginBottom: 8 }}>
+                  <AffiliateDisclosure variant="compact" />
+                </div>
+              ) : null}
+              <a
+                href={purchase.url}
+                rel={affiliate ? "noopener noreferrer sponsored" : "noopener noreferrer"}
+                onClick={() => {
+                  ensureVisitorCookies();
+                  trackProductBuyClick({
+                    productId: product.id,
+                    source: "product_detail_hero",
+                    label: purchase.label,
+                  });
+                }}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 8,
+                  minHeight: 48,
+                  borderRadius: 12,
+                  background: "#fff",
+                  color: PRIMARY,
+                  fontSize: 15,
+                  fontWeight: 800,
+                  textDecoration: "none",
+                }}
+              >
+                {purchase.label}
+              </a>
+            </div>
+          ) : (
+            <Link
+              href={`/contact?topic=supply&product=${encodeURIComponent(product.id)}`}
+              style={{
+                display: "block",
+                marginTop: 14,
+                fontSize: 13,
+                fontWeight: 700,
+                color: heroTheme.fg,
+                opacity: 0.9,
+                textDecoration: "underline",
+                textUnderlineOffset: 3,
+              }}
+            >
+              상품 준비중 · 입점·대량 문의
+            </Link>
+          )}
         </section>
 
         {/* 기본 사용법 */}
@@ -1045,13 +1108,15 @@ export default function ProductDetailView({
           />
         </div>
 
-        {/* 이어서 탐색하기 */}
+        {/* 이어서 탐색하기 — 하단 고정바와 구매만, 탐색은 본문에서 */}
         <section ref={setSectionRef(5)} id="explore" style={{ marginBottom: 22 }}>
-          <SectionHead title="이어서 탐색하기" color="#e67e22" />
+          <SectionHead title="이어서 확인" color="#3182f6" />
 
           {visibleRelated.length ? (
             <div style={{ marginBottom: 18 }}>
-              <div style={{ fontSize: 14, fontWeight: 800, color: TEXT, marginBottom: 10 }}>같은 오염 · 다른 제품</div>
+              <div style={{ fontSize: 14, fontWeight: 800, color: TEXT, marginBottom: 10 }}>
+                같은 오염 · 다른 제품
+              </div>
               <div
                 style={{
                   display: "flex",
@@ -1118,6 +1183,52 @@ export default function ProductDetailView({
               </div>
             </div>
           ) : null}
+
+          <div style={{ marginBottom: 18 }}>
+            <ExploreNextList
+              heading="오염 · 장비 · 글 · 질문"
+              items={[
+                ...relatedPollutions.slice(0, 4).map((p) => ({
+                  href: p.href,
+                  title: p.title,
+                  description: p.desc ?? p.subtitle ?? "적용 오염",
+                  badge: "오염",
+                })),
+                ...relatedEquipment.slice(0, 4).map((e) => ({
+                  href: e.href,
+                  title: e.title,
+                  description: e.desc ?? e.subtitle ?? "함께 쓰는 장비",
+                  badge: "장비",
+                })),
+                ...relatedBlogs.slice(0, 3).map((b) => ({
+                  href: b.href,
+                  title: b.title,
+                  description: b.desc ?? "이 제품이 연결된 글",
+                  badge: "글",
+                })),
+                ...(relatedQuestions[0]
+                  ? [
+                      {
+                        href: questionPath(
+                          relatedQuestions[0].id,
+                          relatedQuestions[0].slug,
+                        ),
+                        title: relatedQuestions[0].title,
+                        description: "이 제품 관련 질문",
+                        badge: "질문",
+                      },
+                    ]
+                  : [
+                      {
+                        href: questionNewPath(product.id),
+                        title: "현장 질문하기",
+                        description: "이 약·오염으로 막히면 여기서",
+                        badge: "질문",
+                      },
+                    ]),
+              ]}
+            />
+          </div>
 
           {knowledgeCards.length ? (
             <div>
@@ -1198,129 +1309,16 @@ export default function ProductDetailView({
         </section>
       </article>
 
-      {/* 하단: 질문하기 + 다음 제품 (스크롤 시 따라다님) */}
-      {showNextBar ? (
-        <div
-          style={{
-            position: "fixed",
-            left: 0,
-            right: 0,
-            bottom: 58,
-            zIndex: 45,
-            display: "flex",
-            justifyContent: "center",
-            padding: "0 12px",
-            pointerEvents: "none",
-          }}
-        >
-          <div
-            style={{
-              pointerEvents: "auto",
-              width: "100%",
-              maxWidth: 480,
-              background: "#fff",
-              borderRadius: 14,
-              boxShadow: "0 -4px 20px rgba(0,0,0,0.1)",
-              padding: "10px 12px",
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              border: `1px solid ${BORDER}`,
-            }}
-          >
-            <Link
-              href="/questions"
-              style={{
-                flexShrink: 0,
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                borderRadius: 12,
-                padding: "10px 12px",
-                fontSize: 13,
-                fontWeight: 800,
-                color: PRIMARY,
-                textDecoration: "none",
-                background: "#e8faf5",
-                border: `1px solid ${PRIMARY}44`,
-              }}
-            >
-              <MessageCircleQuestion size={16} strokeWidth={2.2} aria-hidden />
-              질문하기
-            </Link>
-
-            {nextProduct ? (
-              <>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: TEXT_SEC }}>
-                    다음으로 볼 제품
-                  </div>
-                  <div
-                    style={{
-                      marginTop: 2,
-                      fontSize: 14,
-                      fontWeight: 800,
-                      color: TEXT,
-                      whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                    }}
-                  >
-                    {nextProduct.title}
-                  </div>
-                  <div
-                    style={{
-                      marginTop: 2,
-                      fontSize: 11,
-                      color: TEXT_SEC,
-                      whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                    }}
-                  >
-                    {nextProduct.phApprox
-                      ? `pH · ${nextProduct.useHint ?? nextProduct.brand ?? ""}`
-                      : nextProduct.useHint ?? nextProduct.brand}
-                  </div>
-                </div>
-                <Link
-                  href={nextProduct.href}
-                  style={{
-                    flexShrink: 0,
-                    borderRadius: 12,
-                    padding: "10px 14px",
-                    fontSize: 13,
-                    fontWeight: 800,
-                    color: "#fff",
-                    textDecoration: "none",
-                    background: PRIMARY,
-                  }}
-                >
-                  보러가기 →
-                </Link>
-              </>
-            ) : (
-              <div
-                style={{
-                  flex: 1,
-                  minWidth: 0,
-                  fontSize: 12,
-                  fontWeight: 600,
-                  color: TEXT_SEC,
-                  lineHeight: 1.4,
-                }}
-              >
-                이 제품에 대해 궁금한 점을 남겨 보세요.
-              </div>
-            )}
-          </div>
-        </div>
-      ) : null}
-
       {purchase ? (
-        <ProductPurchaseBar href={purchase.url} label={purchase.label} />
+        <ProductPurchaseBar
+          href={purchase.url}
+          label={purchase.label}
+          productId={product.id}
+          source="product_detail"
+          affiliate={affiliate}
+        />
       ) : (
-        <ProductPurchaseBar preparing />
+        <ProductPurchaseBar preparing productId={product.id} />
       )}
     </div>
   );

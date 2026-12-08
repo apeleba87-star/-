@@ -32,15 +32,15 @@ export function getBaseUrl(): string {
   return CANONICAL_ORIGIN;
 }
 
-/** layout fallback — 지식 허브 */
-export const defaultTitle = "클린아이덱스 — 오염·재질별 청소 방법 가이드";
+/** layout fallback — 현장용 약품·장비 인덱스 */
+export const defaultTitle = "클린아이덱스 — 현장용 세정 약품·장비 인덱스";
 
 /** layout·JSON-LD 기본 설명 (한글 약 155자 이내 권장) */
 export const defaultDescription =
-  "사무실·상가·계단 정기청소와 입주청소 방법, 필요 약품·장비를 단계별로 안내합니다. 청소 견적 문의까지 한곳에서.";
+  "청소 현장 실무자를 위한 오염별 세정 약품·장비 인덱스. 희석·pH·사용법과 실무 글·질문까지 연결합니다.";
 
 /** 푸터·보조 문구 */
-export const siteTagline = "청소 방법·용품·견적 지식 허브";
+export const siteTagline = "현장용 세정 약품·장비 인덱스";
 
 /** `/` — 입주레이더 */
 export const radarHomeTitle = "입주레이더 — 이번 달 입주·이사 수요가 많은 지역";

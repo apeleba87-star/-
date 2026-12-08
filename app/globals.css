@@ -3,9 +3,20 @@
 @tailwind utilities;
 
 :root {
-  --color-primary: 59 130 246;
-  --color-surface: 248 250 252;
-  --color-edge: 226 232 240;
+  /* Toss / Karrot 톤 — 현장용 인덱스 */
+  --cx-bg: #f2f4f6;
+  --cx-white: #ffffff;
+  --cx-ink: #191f28;
+  --cx-text: #333d4b;
+  --cx-muted: #8b95a1;
+  --cx-line: #e5e8eb;
+  --cx-blue: #3182f6;
+  --cx-blue-press: #1b64da;
+  --cx-fill: #f2f4f6;
+  --cx-radius: 16px;
+  --color-primary: 49 130 246;
+  --color-surface: 242 244 246;
+  --color-edge: 229 232 235;
 }
 
 /* 가로 넘침 방지 (모바일·PC 공통) */
@@ -15,8 +26,9 @@ html {
 }
 
 body {
-  @apply min-h-screen text-slate-900 antialiased;
-  background: linear-gradient(165deg, rgb(248 250 252) 0%, rgba(239 246 255 / 0.3) 50%, rgba(250 245 255 / 0.2) 100%);
+  @apply min-h-screen antialiased;
+  color: var(--cx-ink);
+  background: var(--cx-bg);
   min-width: 0;
 }
 
@@ -57,16 +69,26 @@ html[data-ad-preview] main {
   }
 
   .card {
-    @apply rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md;
+    @apply rounded-2xl border border-[#e5e8eb] bg-white p-5 transition;
   }
   .btn {
-    @apply inline-flex items-center justify-center rounded-lg px-4 py-2 font-medium transition focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50;
+    @apply inline-flex items-center justify-center rounded-xl px-4 py-2 font-semibold transition focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50;
   }
   .btn-primary {
-    @apply btn bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500;
+    @apply btn text-white focus:ring-[#3182f6];
+    background: var(--cx-blue);
+  }
+  .btn-primary:hover {
+    background: var(--cx-blue-press);
   }
   .btn-secondary {
-    @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus:ring-slate-400;
+    @apply btn border border-[#e5e8eb] bg-white text-[#191f28] hover:bg-[#f9fafb] focus:ring-[#8b95a1];
+  }
+  .cx-panel {
+    @apply overflow-hidden rounded-2xl bg-white;
+  }
+  .cx-row {
+    @apply flex items-center gap-3 px-4 py-3.5 transition hover:bg-[#f9fafb] active:bg-[#f2f4f6];
   }
   .btn-danger {
     @apply btn bg-red-600 text-white hover:bg-red-700 focus:ring-red-500;

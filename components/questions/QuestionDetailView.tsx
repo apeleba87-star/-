@@ -51,31 +51,26 @@ export default function QuestionDetailView({
   isLoggedIn,
 }: Props) {
   return (
-    <main className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-teal-50/30">
+    <main className="min-h-screen bg-[#f2f4f6]">
       <RecordQuestionView questionId={q.id} />
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
-        <nav className="mb-5 text-sm font-medium text-slate-500">
-          <Link href="/" className="hover:text-teal-700">
-            홈
-          </Link>
-          <span className="mx-2">/</span>
-          <Link href="/questions" className="hover:text-teal-700">
-            청소 질문
-          </Link>
-          <span className="mx-2">/</span>
-          <span className="text-slate-800">상세</span>
-        </nav>
+        <Link
+          href="/questions"
+          className="mb-5 inline-flex text-[13px] font-semibold text-[#8b95a1] hover:text-[#191f28]"
+        >
+          ← 질문 목록
+        </Link>
 
-        <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <header className="border-b border-slate-100 px-4 py-5 sm:px-6 sm:py-6">
-            <h1 className="text-2xl font-black leading-snug tracking-tight text-slate-950 sm:text-3xl">
+        <article className="overflow-hidden rounded-2xl bg-white">
+          <header className="border-b border-[#e5e8eb] px-4 py-5 sm:px-6 sm:py-6">
+            <h1 className="text-2xl font-extrabold leading-snug tracking-tight text-[#191f28] sm:text-3xl">
               {q.title}
             </h1>
 
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-600">
-              <span className="inline-flex items-center gap-1.5 font-medium text-slate-800">
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[#8b95a1]">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#191f28]">
                 <span
-                  className="flex h-7 w-7 items-center justify-center rounded-full bg-teal-100 text-xs font-bold text-teal-800"
+                  className="flex h-7 w-7 items-center justify-center rounded-full bg-[#e8f3ff] text-xs font-bold text-[#3182f6]"
                   aria-hidden
                 >
                   {authorInitial(q.author_display_name)}
@@ -93,7 +88,7 @@ export default function QuestionDetailView({
               </span>
               <span
                 className={`inline-flex items-center gap-1.5 font-semibold ${
-                  q.answer_count > 0 ? "text-teal-700" : "text-slate-600"
+                  q.answer_count > 0 ? "text-[#3182f6]" : "text-slate-600"
                 }`}
               >
                 <MessageCircle className="h-3.5 w-3.5" aria-hidden />
@@ -117,7 +112,7 @@ export default function QuestionDetailView({
                     <li key={p.id}>
                       <Link
                         href={p.href}
-                        className="block rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 transition hover:border-teal-300 hover:bg-teal-50/40"
+                        className="block rounded-xl bg-[#f2f4f6] px-4 py-3 transition hover:bg-[#e8f3ff]"
                       >
                         <span className="font-bold text-slate-950">{p.name}</span>
                         <span className="ml-2 text-xs text-slate-500">{p.brand}</span>
@@ -143,9 +138,9 @@ export default function QuestionDetailView({
         />
 
         {q.resolved_links.length > 0 ? (
-          <section className="mt-10 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-            <h2 className="text-base font-black text-slate-900">관련 정보</h2>
-            <p className="mt-1 text-xs text-slate-500">
+          <section className="mt-10 rounded-2xl bg-white p-4 sm:p-5">
+            <h2 className="text-base font-extrabold text-[#191f28]">관련 정보</h2>
+            <p className="mt-1 text-xs text-[#8b95a1]">
               이 질문에 연결된 제품·오염·재질·장소입니다.
             </p>
             <ul className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -154,16 +149,16 @@ export default function QuestionDetailView({
                   <li key={`${link.entity_type}:${link.entity_id}`}>
                     <Link
                       href={link.href}
-                      className="flex flex-col rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2.5 hover:border-teal-300 hover:bg-teal-50/50"
+                      className="flex flex-col rounded-xl bg-[#f2f4f6] px-3 py-2.5 hover:bg-[#e8f3ff]"
                       rel={
                         link.href.startsWith("http") ? "ugc nofollow" : undefined
                       }
                     >
-                      <span className="text-sm font-semibold text-teal-800">
+                      <span className="text-sm font-semibold text-[#3182f6]">
                         {link.label}
                       </span>
                       {link.subtitle ? (
-                        <span className="text-xs text-slate-500">{link.subtitle}</span>
+                        <span className="text-xs text-[#8b95a1]">{link.subtitle}</span>
                       ) : null}
                     </Link>
                   </li>
@@ -176,7 +171,7 @@ export default function QuestionDetailView({
         <div className="mt-8">
           <Link
             href="/questions"
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:border-teal-300 hover:text-teal-800"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#e5e8eb] bg-white px-4 py-2.5 text-sm font-bold text-[#333d4b] hover:bg-[#f2f4f6]"
           >
             <LayoutGrid className="h-4 w-4" aria-hidden />
             목록
