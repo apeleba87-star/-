@@ -174,6 +174,19 @@ function Field({
 const inputClass = "w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm";
 const taClass = `${inputClass} min-h-[88px]`;
 
+type SalesDraft = { salesUrl: string; salesLabel: string };
+
+function salesBaseline(p: ProductRow): SalesDraft {
+  return { salesUrl: p.salesUrl ?? "", salesLabel: p.salesLabel ?? "" };
+}
+
+function isSalesDirty(baseline: SalesDraft, draft: SalesDraft): boolean {
+  return (
+    draft.salesUrl.trim() !== baseline.salesUrl.trim() ||
+    draft.salesLabel.trim() !== baseline.salesLabel.trim()
+  );
+}
+
 export default function AdminProductsPanel({
   products,
   materials,
@@ -187,6 +200,7 @@ export default function AdminProductsPanel({
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState("");
+  const [salesDraft, setSalesDraft] = useState<Record<string, SalesDraft>>({});
 
   const visible = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -204,6 +218,40 @@ export default function AdminProductsPanel({
     });
   }, [rows, q]);
 
+  const dirtySalesItems = useMemo(() => {
+    const items: { productId: string; salesUrl: string | null; salesLabel: string | null }[] = [];
+    for (const p of rows) {
+      if (p.isDeleted) continue;
+      const draft = salesDraft[p.id];
+      if (!draft) continue;
+      if (!isSalesDirty(salesBaseline(p), draft)) continue;
+      items.push({
+        productId: p.id,
+        salesUrl: draft.salesUrl.trim() || null,
+        salesLabel: draft.salesLabel.trim() || null,
+      });
+    }
+    return items;
+  }, [rows, salesDraft]);
+
+  function getSalesDraft(p: ProductRow): SalesDraft {
+    return salesDraft[p.id] ?? salesBaseline(p);
+  }
+
+  function patchSalesDraft(p: ProductRow, patch: Partial<SalesDraft>) {
+    setSalesDraft((prev) => {
+      const cur = prev[p.id] ?? salesBaseline(p);
+      return { ...prev, [p.id]: { ...cur, ...patch } };
+    });
+  }
+
+  function confirmLeaveIfDirty(): boolean {
+    if (dirtySalesItems.length === 0) return true;
+    return confirm(
+      `판매 링크 변경 ${dirtySalesItems.length}건이 저장되지 않았습니다. 계속할까요?`
+    );
+  }
+
   function patchForm(patch: Partial<FormState>) {
     setForm((prev) => ({ ...prev, ...patch }));
   }
@@ -219,6 +267,7 @@ export default function AdminProductsPanel({
   }
 
   function startCreate() {
+    if (!confirmLeaveIfDirty()) return;
     setIsCreate(true);
     setForm(emptyForm());
     setMsg(null);
@@ -226,6 +275,7 @@ export default function AdminProductsPanel({
   }
 
   function startEdit(p: ProductRow) {
+    if (!confirmLeaveIfDirty()) return;
     setIsCreate(false);
     setForm(fromProduct(p));
     setMsg(null);
@@ -235,6 +285,47 @@ export default function AdminProductsPanel({
   function goToList() {
     setScreen("list");
     setMsg(null);
+  }
+
+  async function saveSalesBulk() {
+    if (!dirtySalesItems.length) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const res = await fetch("/api/admin/knowledge-product-sales", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: dirtySalesItems }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setMsg(data.error ?? "판매 링크 저장 실패");
+        return;
+      }
+      const savedMap = new Map(
+        dirtySalesItems.map((it) => [
+          it.productId,
+          { salesUrl: it.salesUrl, salesLabel: it.salesLabel },
+        ])
+      );
+      setRows((prev) =>
+        prev.map((row) => {
+          const saved = savedMap.get(row.id);
+          if (!saved) return row;
+          return { ...row, salesUrl: saved.salesUrl, salesLabel: saved.salesLabel };
+        })
+      );
+      setSalesDraft((prev) => {
+        const next = { ...prev };
+        for (const it of dirtySalesItems) delete next[it.productId];
+        return next;
+      });
+      setMsg(`판매 링크 ${data.saved ?? dirtySalesItems.length}건 저장됨. 공개 페이지에 곧 반영됩니다.`);
+    } catch {
+      setMsg("네트워크 오류");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function save() {
@@ -315,6 +406,12 @@ export default function AdminProductsPanel({
         }
         return [...prev, next];
       });
+      setSalesDraft((prev) => {
+        if (!(savedId in prev)) return prev;
+        const next = { ...prev };
+        delete next[savedId];
+        return next;
+      });
       setIsCreate(false);
       setMsg("저장되었습니다. 공개 페이지에 곧 반영됩니다.");
       setScreen("list");
@@ -385,16 +482,31 @@ export default function AdminProductsPanel({
                 <span className="ml-2 text-sm font-bold text-slate-500">({visible.length})</span>
               </h2>
               <p className="mt-1 text-sm text-slate-500">
-                추가·편집·삭제(숨김)와 판매 링크를 함께 관리합니다. 마이그레이션 194 필요.
+                목록에서 판매 링크를 여러 건 수정한 뒤 한 번에 저장할 수 있습니다. 제품 본문은
+                「편집하기」에서 관리합니다.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={startCreate}
-              className="rounded-xl bg-teal-800 px-4 py-2.5 text-sm font-bold text-white"
-            >
-              새로 만들기
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={busy || dirtySalesItems.length === 0}
+                onClick={saveSalesBulk}
+                className="rounded-xl bg-teal-800 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40"
+              >
+                {busy
+                  ? "저장 중…"
+                  : dirtySalesItems.length > 0
+                    ? `변경 ${dirtySalesItems.length}건 저장`
+                    : "변경 없음"}
+              </button>
+              <button
+                type="button"
+                onClick={startCreate}
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-900"
+              >
+                새로 만들기
+              </button>
+            </div>
           </div>
           {msg ? <p className="mt-3 text-sm font-medium text-teal-800">{msg}</p> : null}
           <input
@@ -405,57 +517,96 @@ export default function AdminProductsPanel({
             className="mt-4 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
           />
           <ul className="mt-4 divide-y divide-slate-100">
-            {visible.map((p) => (
-              <li
-                key={p.id}
-                className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className={`font-bold ${p.isDeleted ? "text-slate-400 line-through" : "text-slate-950"}`}>
-                    {p.name}
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    {p.brand} · {p.id} · {originLabel(p)} · {p.status}
-                    {p.salesUrl ? " · 판매링크" : ""}
-                  </p>
-                </div>
-                {!p.isDeleted ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => startEdit(p)}
-                      className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-bold text-slate-900 hover:border-teal-700 hover:text-teal-800"
-                    >
-                      편집하기
-                    </button>
-                    <Link
-                      href={`/products/${p.id}`}
-                      className="rounded-xl px-2 py-2 text-sm font-bold text-slate-500 hover:text-teal-800"
-                    >
-                      보기
-                    </Link>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => remove(p)}
-                      className="rounded-xl px-2 py-2 text-sm font-bold text-rose-700 hover:underline disabled:opacity-50"
-                    >
-                      삭제
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => restore(p)}
-                    className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-bold text-slate-900 disabled:opacity-50"
-                  >
-                    복구
-                  </button>
-                )}
-              </li>
-            ))}
+            {visible.map((p) => {
+              const draft = getSalesDraft(p);
+              const dirty = !p.isDeleted && isSalesDirty(salesBaseline(p), draft);
+              return (
+                <li key={p.id} className="space-y-3 py-4 first:pt-0 last:pb-0">
+                  <div className="flex flex-wrap items-start gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className={`font-bold ${p.isDeleted ? "text-slate-400 line-through" : "text-slate-950"}`}
+                      >
+                        {p.name}
+                        {dirty ? (
+                          <span className="ml-2 text-xs font-bold text-amber-700">수정됨</span>
+                        ) : null}
+                      </p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {p.brand} · {p.id} · {originLabel(p)} · {p.status}
+                      </p>
+                    </div>
+                    {!p.isDeleted ? (
+                      <div className="flex flex-wrap items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => startEdit(p)}
+                          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-bold text-slate-900 hover:border-teal-700 hover:text-teal-800"
+                        >
+                          편집하기
+                        </button>
+                        <Link
+                          href={`/products/${p.id}`}
+                          className="rounded-xl px-2 py-2 text-sm font-bold text-slate-500 hover:text-teal-800"
+                        >
+                          보기
+                        </Link>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => remove(p)}
+                          className="rounded-xl px-2 py-2 text-sm font-bold text-rose-700 hover:underline disabled:opacity-50"
+                        >
+                          삭제
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => restore(p)}
+                        className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-bold text-slate-900 disabled:opacity-50"
+                      >
+                        복구
+                      </button>
+                    )}
+                  </div>
+                  {!p.isDeleted ? (
+                    <div className="grid gap-2 sm:grid-cols-[1fr_9rem]">
+                      <input
+                        type="url"
+                        value={draft.salesUrl}
+                        onChange={(e) => patchSalesDraft(p, { salesUrl: e.target.value })}
+                        placeholder="판매 URL (https://...)"
+                        className={`${inputClass} ${dirty ? "border-amber-300 bg-amber-50/40" : ""}`}
+                        disabled={busy}
+                      />
+                      <input
+                        type="text"
+                        value={draft.salesLabel}
+                        onChange={(e) => patchSalesDraft(p, { salesLabel: e.target.value })}
+                        placeholder="버튼 문구"
+                        className={`${inputClass} ${dirty ? "border-amber-300 bg-amber-50/40" : ""}`}
+                        disabled={busy}
+                      />
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
+          {dirtySalesItems.length > 0 ? (
+            <div className="sticky bottom-3 mt-4 flex justify-end">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={saveSalesBulk}
+                className="rounded-xl bg-teal-800 px-5 py-2.5 text-sm font-bold text-white shadow-lg disabled:opacity-50"
+              >
+                {busy ? "저장 중…" : `변경 ${dirtySalesItems.length}건 저장`}
+              </button>
+            </div>
+          ) : null}
         </div>
       </section>
     );

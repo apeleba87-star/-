@@ -89,6 +89,45 @@ export async function upsertProductSales(
   return { ok: true };
 }
 
+export type ProductSalesBulkItem = {
+  productId: string;
+  salesUrl: string | null;
+  salesLabel: string | null;
+};
+
+/** 판매 링크 여러 건 upsert/삭제. 실패한 항목만 errors에 담아 반환 */
+export async function upsertProductSalesBulk(
+  items: ProductSalesBulkItem[],
+  userId: string
+): Promise<{ ok: true; saved: number } | { ok: false; error: string; errors?: { productId: string; error: string }[] }> {
+  if (!items.length) return { ok: true, saved: 0 };
+
+  const errors: { productId: string; error: string }[] = [];
+  let saved = 0;
+  for (const item of items) {
+    const id = item.productId?.trim();
+    if (!id) {
+      errors.push({ productId: item.productId ?? "", error: "제품 ID가 없습니다." });
+      continue;
+    }
+    const result = await upsertProductSales(id, item.salesUrl, item.salesLabel, userId);
+    if (!result.ok) {
+      errors.push({ productId: id, error: result.error });
+      continue;
+    }
+    saved += 1;
+  }
+
+  if (errors.length) {
+    return {
+      ok: false,
+      error: `${errors.length}건 실패 (성공 ${saved}건)`,
+      errors,
+    };
+  }
+  return { ok: true, saved };
+}
+
 export function applySalesToProduct<T extends { id: string; salesUrl?: string | null; salesLabel?: string }>(
   product: T,
   salesMap: Record<string, ProductSalesRow>
