@@ -7,6 +7,7 @@ import { getCatalogTopicByPath } from "@/lib/knowledge-hub/catalog";
 import { getProductById } from "@/lib/knowledge-hub/cleaning-knowledge/get-knowledge";
 import { RISK_LEVEL_KO } from "@/lib/knowledge-hub/korean-labels";
 import type { GuideBodyJson, GuideBlock } from "@/lib/knowledge-hub/types";
+import { productUseLabels } from "@/lib/knowledge-hub/masters/classify-product";
 
 type Props = {
   h1: string;
@@ -36,16 +37,7 @@ function riskChipClass(risk: string): string {
 }
 
 function productChips(p: NonNullable<ReturnType<typeof getProductById>>): string[] {
-  const raw = p.contaminantsRaw?.length ? p.contaminantsRaw : p.mainUse;
-  return raw
-    .map((s) => s.trim())
-    .filter((t) => {
-      if (!t) return false;
-      if (/^\(※|^※/.test(t)) return false;
-      if (t.length > 14) return false;
-      return true;
-    })
-    .slice(0, 3);
+  return productUseLabels(p).slice(0, 3);
 }
 
 function renderBlock(block: GuideBlock) {

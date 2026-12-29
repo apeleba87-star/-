@@ -8,6 +8,7 @@ import type {
 } from "@/lib/knowledge-hub/cleaning-knowledge/types";
 import { upsertProductSales } from "@/lib/knowledge-hub/product-sales";
 import { getKnowledgeMediaMap } from "@/lib/knowledge-hub/media/media-store";
+import { classifyProduct } from "@/lib/knowledge-hub/masters/classify-product";
 
 export const PRODUCT_CATALOG_CACHE_TAG = "cleaning-products";
 const PRODUCT_CATALOG_REVALIDATE_SEC = 3600;
@@ -164,10 +165,18 @@ async function loadMergedProducts(): Promise<KnowledgeProduct[]> {
   const media = await getKnowledgeMediaMap("product");
   return mergeProducts(listSourceProducts(), rows).map(
     ({ catalogOrigin: _o, hasDbRow: _h, isDeleted: _d, ...p }) => {
-      const m = media[p.id];
-      if (!m?.url) return p;
-      return {
+      const classified = classifyProduct(p);
+      const next = {
         ...p,
+        contaminantIds:
+          classified.contaminantIds.length || p.contaminantsRaw?.length
+            ? classified.contaminantIds
+            : p.contaminantIds,
+      };
+      const m = media[p.id];
+      if (!m?.url) return next;
+      return {
+        ...next,
         imageUrl: m.url,
         imageAlt: m.alt ?? `${p.brand} ${p.name}`,
       };
@@ -194,7 +203,7 @@ function sourceProductsCacheKey(): string {
 
 /** 공개·런타임용 병합 제품 목록 (삭제된 문서 제품 제외, 관리자 신규 포함) */
 export function listMergedProducts(): Promise<KnowledgeProduct[]> {
-  return unstable_cache(loadMergedProducts, ["cleaning-products-merged", sourceProductsCacheKey()], {
+  return unstable_cache(loadMergedProducts, ["cleaning-products-merged-masters-v1", sourceProductsCacheKey()], {
     revalidate: PRODUCT_CATALOG_REVALIDATE_SEC,
     tags: [PRODUCT_CATALOG_CACHE_TAG],
   })();

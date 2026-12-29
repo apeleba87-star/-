@@ -42,6 +42,16 @@ export const ADMIN_HUBS: AdminHub[] = [
         description: "제품 판매 링크·마스터 조회·가이드 편집 링크",
       },
       {
+        href: "/admin/product-classification",
+        label: "제품 분류 검토",
+        description: "제품 원문 문구를 오염·장소·재질 마스터로 묶어 확인",
+      },
+      {
+        href: "/admin/product-prices",
+        label: "용량별 판매가",
+        description: "스마트스토어 용량 가격을 조사일·출처와 함께 저장",
+      },
+      {
         href: "/admin/product-intake",
         label: "제품 인입 승인",
         description: "외부(Content OS)가 보낸 제품 제안 검토·승인",

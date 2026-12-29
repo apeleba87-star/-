@@ -27,7 +27,10 @@ export type ProductCardData = Pick<
   | "compatibleMaterialIds"
   | "contaminantIds"
   | "aliases"
->;
+> & {
+  useLabels?: string[];
+  searchLabels?: string[];
+};
 
 type FilterOption = { id: string; name: string };
 
@@ -72,16 +75,7 @@ function listBrands(products: ProductCardData[]): { name: string; label: string;
 }
 
 function useChips(p: ProductCardData): string[] {
-  const raw = p.contaminantsRaw?.length ? p.contaminantsRaw : p.mainUse;
-  return raw
-    .map((s) => s.trim())
-    .filter((t) => {
-      if (!t) return false;
-      if (/^\(※|^※/.test(t)) return false;
-      if (t.length > 18) return false;
-      return true;
-    })
-    .slice(0, 3);
+  return (p.useLabels ?? []).filter(Boolean).slice(0, 3);
 }
 
 function matchesQuery(p: ProductCardData, q: string): boolean {
@@ -95,6 +89,8 @@ function matchesQuery(p: ProductCardData, q: string): boolean {
     ...(p.aliases ?? []),
     ...(p.contaminantsRaw ?? []),
     ...p.mainUse,
+    ...(p.useLabels ?? []),
+    ...(p.searchLabels ?? []),
   ]
     .join(" ")
     .toLowerCase()

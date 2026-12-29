@@ -83,6 +83,32 @@ export default async function AdminKnowledgeHubContent() {
       </div>
 
       <Link
+        href="/admin/product-prices"
+        className="flex items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 transition hover:bg-slate-50"
+      >
+        <div>
+          <p className="text-lg font-black text-slate-900">용량별 판매가</p>
+          <p className="mt-0.5 text-sm text-slate-600">
+            조사일과 출처가 있는 용량 가격만 저장합니다. 공개 비용 비교는 아직 표시하지 않습니다.
+          </p>
+        </div>
+        <span className="shrink-0 text-sm font-bold text-slate-700">바로가기 →</span>
+      </Link>
+
+      <Link
+        href="/admin/product-classification"
+        className="flex items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 transition hover:bg-slate-50"
+      >
+        <div>
+          <p className="text-lg font-black text-slate-900">제품 분류 검토</p>
+          <p className="mt-0.5 text-sm text-slate-600">
+            원문 문구는 그대로 두고, 사용자에게 보이는 오염·장소·재질 마스터만 확인합니다.
+          </p>
+        </div>
+        <span className="shrink-0 text-sm font-bold text-slate-700">바로가기 →</span>
+      </Link>
+
+      <Link
         href="/admin/solutions"
         className="flex items-center justify-between gap-4 rounded-2xl border-2 border-teal-800 bg-teal-50 px-5 py-4 transition hover:bg-teal-100"
       >

@@ -40,6 +40,7 @@ import ProductQuestionsBlock from "@/components/questions/ProductQuestionsBlock"
 import ExploreNextList from "@/components/knowledge-hub/ExploreNextList";
 import type { QuestionListItem } from "@/lib/questions/types";
 import { questionNewPath, questionPath } from "@/lib/questions/constants";
+import { classifyProduct } from "@/lib/knowledge-hub/masters/classify-product";
 
 export type ProductExploreLink = {
   href: string;
@@ -167,19 +168,6 @@ function situationMeta(title: string, index: number): { tag: string; tone: Situa
   return { tag, tone };
 }
 
-function cleanPhrases(raw: string[]): string[] {
-  return raw.filter((s) => {
-    const t = s.trim();
-    if (!t) return false;
-    if (/^\(※|^※/.test(t)) return false;
-    if (t.length > 24) return false;
-    if (/마감$|최소화|우수$|권장$/.test(t) && !/때|오염|자국|잔유|석회|요석|기름|녹|먼지|비누/.test(t)) {
-      return false;
-    }
-    return true;
-  });
-}
-
 function cleanForbidden(raw: string[]): string[] {
   return raw.filter((s) => {
     const t = s.trim();
@@ -278,12 +266,18 @@ export default function ProductDetailView({
   const sectionRefs = useRef<(HTMLElement | null)[]>([]);
 
   const affiliate = isCoupangPartnersUrl(product.salesUrl);
-  const contaminants = cleanPhrases(product.contaminantsRaw ?? []);
-  const materials = cleanPhrases(product.materialsRaw ?? []);
+  const classified = classifyProduct(product);
+  const contaminants = classified.contaminantNames;
+  const materials = classified.materialNames;
+  const placeLabels = [
+    ...classified.placeNames,
+    ...classified.spaceNames,
+    ...classified.partNames,
+  ];
   const forbidden = cleanForbidden(product.forbiddenRaw ?? []);
   const warnings = product.warnings.filter(Boolean);
   const summaryParts = product.summary ? splitSummary(product.summary) : null;
-  const strengthBadges = [...contaminants.slice(0, 2), ...product.mainUse.slice(0, 2)]
+  const strengthBadges = [...contaminants.slice(0, 2), ...placeLabels.slice(0, 2)]
     .filter((v, i, a) => a.indexOf(v) === i)
     .slice(0, 4);
   const phInfo = parseProductPh(product.phApprox);
@@ -293,7 +287,7 @@ export default function ProductDetailView({
   const heroSubtitle =
     primaryRecipe?.summary?.trim() ||
     [contaminants[0], contaminants[1]].filter(Boolean).join(" · ") ||
-    product.mainUse.slice(0, 2).join(" · ") ||
+    placeLabels.slice(0, 2).join(" · ") ||
     null;
 
   const visibleWarnings = showAllWarnings ? warnings : warnings.slice(0, 4);
@@ -1062,7 +1056,7 @@ export default function ProductDetailView({
             </WhiteCard>
           ) : null}
 
-          {(phInfo || product.phApprox || product.mainUse.length > 0) && (
+          {(phInfo || product.phApprox || placeLabels.length > 0) && (
             <WhiteCard style={{ padding: "8px 16px" }}>
               <dl style={{ margin: 0 }}>
                 {phInfo || product.phApprox ? (
@@ -1073,7 +1067,7 @@ export default function ProductDetailView({
                       alignItems: "center",
                       gap: 12,
                       padding: "10px 0",
-                      borderBottom: product.mainUse.length ? `1px solid ${BORDER}` : undefined,
+                      borderBottom: placeLabels.length ? `1px solid ${BORDER}` : undefined,
                     }}
                   >
                     <dt style={{ fontSize: 13, color: TEXT_SEC }}>pH</dt>
@@ -1086,12 +1080,12 @@ export default function ProductDetailView({
                     </dd>
                   </div>
                 ) : null}
-                {product.mainUse.length ? (
+                {placeLabels.length ? (
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "10px 0" }}>
                     <dt style={{ fontSize: 13, color: TEXT_SEC, flexShrink: 0 }}>장소</dt>
                     <dd style={{ margin: 0, fontSize: 13, fontWeight: 700, textAlign: "right", color: TEXT }}>
-                      {product.mainUse.slice(0, 4).join(", ")}
-                      {product.mainUse.length > 4 ? ` 외 ${product.mainUse.length - 4}` : ""}
+                      {placeLabels.slice(0, 4).join(", ")}
+                      {placeLabels.length > 4 ? ` 외 ${placeLabels.length - 4}` : ""}
                     </dd>
                   </div>
                 ) : null}

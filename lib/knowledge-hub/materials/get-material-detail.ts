@@ -14,6 +14,7 @@ import type {
 import { getMergedMaterialSurfaceGuide } from "@/lib/knowledge-hub/materials/get-merged-guides";
 import type { MaterialSurfaceGuide } from "@/lib/knowledge-hub/materials/guides";
 import { getSolutionPath, listSolutionPages } from "@/lib/knowledge-hub/solutions/get-solutions";
+import { productUseLabels } from "@/lib/knowledge-hub/masters/classify-product";
 
 export type MaterialProductCard = {
   id: string;
@@ -89,7 +90,7 @@ function productCard(p: KnowledgeProduct): MaterialProductCard {
     href: `/products/${p.id}`,
     phApprox: p.phApprox,
     dilution: p.standardDilution ?? "표기 확인",
-    tags: (p.contaminantsRaw ?? []).filter(Boolean).slice(0, 3),
+    tags: productUseLabels(p).slice(0, 3),
     tip,
   };
 }

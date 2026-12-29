@@ -15,6 +15,7 @@ import type {
 } from "@/lib/knowledge-hub/cleaning-knowledge/types";
 import productsJson from "@/lib/knowledge-hub/cleaning-knowledge/source/products.parsed.json";
 import { normalizeDilutionLabel } from "@/lib/knowledge-hub/dilution-label";
+import { classifyContaminantIds } from "@/lib/knowledge-hub/masters/classify-product";
 import casesJson from "@/lib/knowledge-hub/cleaning-knowledge/source/cases.parsed.json";
 import productProceduresJson from "@/lib/knowledge-hub/cleaning-knowledge/source/product-procedures.parsed.json";
 
@@ -120,7 +121,7 @@ const BASE_CONTAMINANTS: KnowledgeContaminant[] = [
   { id: "cement-residue", name: "백시멘트·시공 잔재", type: "inorganic", sourceRefs: [{ doc: "kiehl-list" }, { doc: "cleaning-cases" }] },
   { id: "construction-dust", name: "공사 먼지·분진", type: "inorganic", sourceRefs: [{ doc: "kiehl-list" }] },
   { id: "nicotine", name: "담배·니코틴 찌꺼기", type: "organic", sourceRefs: [{ doc: "kiehl-list" }] },
-  { id: "adhesive", name: "스티커·접착 잔유물", type: "surface_damage", sourceRefs: [{ doc: "cleaning-cases", caseId: "CASE-STICKER-001" }] },
+  { id: "adhesive", name: "접착제 오염", type: "surface_damage", sourceRefs: [{ doc: "cleaning-cases", caseId: "CASE-STICKER-001" }] },
   { id: "paint-residue", name: "페인트 잔유물", type: "surface_damage", sourceRefs: [{ doc: "cleaning-cases", caseId: "CASE-PAINT-001" }] },
   { id: "odor", name: "악취", type: "organic", notes: "표면·배수·트랩 기인. 향으로만 덮지 않음", sourceRefs: [{ doc: "cleaning-knowledge" }] },
   { id: "dust", name: "먼지", type: "inorganic", notes: "천장·환풍기·공사 분진과 구분: construction-dust", sourceRefs: [{ doc: "cleaning-knowledge" }] },
@@ -217,28 +218,7 @@ function uniqueStrings(arr: string[]): string[] {
 
 /** 문서 원문 오염 문구 → ID. 「물때」만 있으면 water-spot. 석회·백화만이면 lime-deposit (요석으로 확대 금지) */
 function contaminantIdsFromRaw(raw: string[]): string[] {
-  const ids: string[] = [];
-  for (const t of raw) {
-    const s = t.trim();
-    if (!s) continue;
-    if (/요석/.test(s)) ids.push("limescale");
-    else if (/석회|백화/.test(s)) ids.push("lime-deposit");
-    else if (/물때|경수/.test(s)) ids.push("water-spot");
-    else if (/비누/.test(s)) ids.push("soap-scum");
-    else if (/기름|유분|구리스|눅은/.test(s)) ids.push("grease");
-    else if (/곰팡이/.test(s)) ids.push("mold");
-    else if (/녹|철분/.test(s)) ids.push("rust");
-    else if (/탄때|탄찌|그을음|탄 찌/.test(s)) ids.push("burnt-residue");
-    else if (/스티커|접착|목공풀|테이프|라벨/.test(s)) ids.push("adhesive");
-    else if (/페인트|니스|왁스|타르|껌|레진|본드|수액/.test(s)) ids.push("paint-residue");
-    else if (/매직|마커|볼펜|사인펜|네임펜|연필|크레파스|펜 자국|잉크/.test(s)) ids.push("stain-discoloration");
-    else if (/찌든|변색|흑변|묵은|오점|잡티|얼룩|손때/.test(s)) ids.push("stain-discoloration");
-    else if (/시멘트|백시멘트/.test(s)) ids.push("cement-residue");
-    else if (/먼지|분진/.test(s)) ids.push("construction-dust");
-    else if (/니코틴|담배/.test(s)) ids.push("nicotine");
-    else if (/염분|해풍/.test(s)) ids.push("water-spot");
-  }
-  return uniqueStrings(ids);
+  return classifyContaminantIds(raw);
 }
 
 /** 리스트업 파서가 특징·마케팅 문구를 오염 배열에 섞은 경우 제외 */

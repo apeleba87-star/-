@@ -12,6 +12,7 @@ import {
   getMergedProductById,
   listMergedProducts,
 } from "@/lib/knowledge-hub/product-catalog";
+import { productUseLabels } from "@/lib/knowledge-hub/masters/classify-product";
 import {
   applySalesToProduct,
   getProductSalesMap,
@@ -51,16 +52,9 @@ export async function generateMetadata({ params }: Props) {
   return meta;
 }
 
-function toRelatedProduct(p: {
-  id: string;
-  name: string;
-  brand: string;
-  phApprox?: string | null;
-  contaminantsRaw?: string[];
-  summary?: string;
-}): ProductExploreLink {
+function toRelatedProduct(p: KnowledgeProduct): ProductExploreLink {
   const useHint =
-    (p.contaminantsRaw ?? []).filter(Boolean).slice(0, 2).join(" · ") ||
+    productUseLabels(p).slice(0, 2).join(" · ") ||
     p.summary?.split(/(?<=[.。！？!?])\s+/)[0]?.slice(0, 48) ||
     undefined;
   return {

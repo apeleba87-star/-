@@ -1,0 +1,25 @@
+import type { MasterEntry } from "@/lib/knowledge-hub/masters/types";
+
+export const MATERIAL_MASTERS: MasterEntry[] = [
+  { id: "porcelain", name: "도기", aliases: ["도기", "자기", "위생도기", "포세린 도기", "변기", "세면대", "소변기"] },
+  { id: "ceramic-tile", name: "타일", aliases: ["타일", "세라믹", "포세린", "포세린 타일", "자기 타일", "테라조", "도자기"] },
+  { id: "grout", name: "줄눈", aliases: ["줄눈", "매지"] },
+  { id: "stainless", name: "스테인리스", aliases: ["스테인리스", "스테인레스"] },
+  { id: "chrome-faucet", name: "크롬·수전", aliases: ["크롬", "수전", "수도꼭지"] },
+  { id: "marble", name: "대리석", aliases: ["대리석", "라임스톤", "석회암", "천연석"] },
+  { id: "granite", name: "화강석", aliases: ["화강석", "화강암"] },
+  { id: "glass", name: "유리", aliases: ["유리", "거울", "샤워부스 유리", "유리세라믹", "자동차 유리", "건물 유리", "유리부스"] },
+  { id: "silicone", name: "실리콘", aliases: ["실리콘"] },
+  { id: "enamel", name: "에나멜", aliases: ["에나멜", "법랑", "욕조"] },
+  { id: "aluminum", name: "알루미늄", aliases: ["알루미늄", "양극산화 알루미늄"] },
+  { id: "brass-bronze", name: "황동·청동", aliases: ["황동", "청동", "구리", "신주"] },
+  { id: "laminate-wood", name: "목재·마루", aliases: ["목재", "마루", "강화마루", "강마루", "원목"] },
+  { id: "pvc-deco", name: "데코타일·PVC 바닥", aliases: ["데코타일", "리놀륨", "PVC 바닥", "아스타일", "탄성 바닥", "모노륨"] },
+  { id: "plastic", name: "플라스틱", aliases: ["플라스틱", "아크릴", "PVC", "PP", "PE"] },
+  { id: "leather", name: "가죽", aliases: ["가죽"] },
+  { id: "carpet", name: "카펫·섬유", aliases: ["카펫", "카페트", "패브릭", "직물", "섬유", "합성섬유", "조각카페트"] },
+  { id: "concrete", name: "콘크리트", aliases: ["콘크리트", "시멘트"] },
+  { id: "painted-wall", name: "도장면", aliases: ["도장", "페인트 벽", "도장면"] },
+  { id: "epoxy-floor", name: "에폭시 바닥", aliases: ["에폭시"] },
+  { id: "exterior-wall", name: "외벽", aliases: ["외벽"] },
+];
