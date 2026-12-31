@@ -1,15 +1,16 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import RadarAdInquiryForm from "@/components/advertise/RadarAdInquiryForm";
 import RadarAdPlacementExplorer from "@/components/advertise/RadarAdPlacementExplorer";
 import { getRadarAdInquiryPreviewContext } from "@/lib/advertise/preview-context";
 import { RADAR_AD_IMAGE_SPEC } from "@/lib/demand/radar-ads-shared";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = buildPageMetadata({
   title: "배너 광고 문의 — 입주레이더",
   description:
     "입주레이더·채용·일당 리포트 배너 광고 노출 지면을 확인하고 전국·지역 직거래 광고 문의를 남기세요.",
-};
+  path: "/advertise",
+});
 
 export default async function AdvertisePage() {
   const previewContext = await getRadarAdInquiryPreviewContext();

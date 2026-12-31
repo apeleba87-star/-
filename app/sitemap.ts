@@ -1,4 +1,3 @@
-import { createClient } from "@/lib/supabase-server";
 import { getBaseUrl } from "@/lib/seo";
 import { ALL_CATALOG_PATHS, CATALOG_TOPICS, HUB_CATEGORIES } from "@/lib/knowledge-hub/catalog";
 import {
@@ -22,18 +21,11 @@ import {
   getPlaceJobPath,
   listMergedPlaceJobs,
 } from "@/lib/knowledge-hub/place-jobs";
-import {
-  EDU_BLOG_SOURCE_TYPE,
-  eduBlogCategoryPath,
-  eduBlogPath,
-} from "@/lib/edu-blog/constants";
+import { eduBlogCategoryPath, eduBlogPath } from "@/lib/edu-blog/constants";
+import { isEduBlogDuplicateSlug } from "@/lib/edu-blog/duplicate-canonical";
 import { listPublishedEduBlogCategories } from "@/lib/edu-blog/categories";
 import { listPublishedEduBlogPosts } from "@/lib/edu-blog/queries";
-import {
-  PRACTICE_BLOG_SOURCE_TYPE,
-  practiceBlogPath,
-  practiceCategoryPath,
-} from "@/lib/practice-blog/constants";
+import { practiceBlogPath, practiceCategoryPath } from "@/lib/practice-blog/constants";
 import {
   listPublishedPracticeCategories,
   listPublishedPracticePosts,
@@ -59,12 +51,10 @@ const STATIC_PATHS: { path: string; priority?: number; changeFrequency?: "daily"
   { path: "/questions", priority: 0.88, changeFrequency: "daily" },
   { path: "/inquiry/regular", priority: 0.85, changeFrequency: "monthly" },
   { path: "/inquiry/move-in", priority: 0.85, changeFrequency: "monthly" },
-  { path: "/categories", priority: 0.8, changeFrequency: "weekly" },
   { path: "/tenders", priority: 0.8, changeFrequency: "daily" },
   { path: "/tender-awards", priority: 0.75, changeFrequency: "daily" },
   { path: "/beta", priority: 0.7, changeFrequency: "weekly" },
   { path: "/estimate", priority: 0.6, changeFrequency: "monthly" },
-  { path: "/contracts", priority: 0.5, changeFrequency: "monthly" },
   { path: "/privacy", priority: 0.3, changeFrequency: "monthly" },
   { path: "/terms", priority: 0.3, changeFrequency: "monthly" },
   { path: "/about", priority: 0.4, changeFrequency: "monthly" },
@@ -206,49 +196,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
-  const supabase = createClient();
-
-  try {
-    const { data: categories } = await supabase
-      .from("content_categories")
-      .select("slug, created_at")
-      .order("sort_order", { ascending: true });
-    if (categories?.length) {
-      for (const cat of categories) {
-        pushUnique(byUrl, `${base}/categories/${cat.slug}`, {
-          lastModified: cat.created_at ? new Date(cat.created_at).toISOString() : now,
-          changeFrequency: "daily",
-          priority: 0.7,
-        });
-      }
-    }
-  } catch (err) {
-    console.error("[sitemap] content-categories", err);
-  }
-
-  try {
-    const { data: posts } = await supabase
-      .from("posts")
-      .select("id, updated_at, source_type")
-      .not("published_at", "is", null)
-      .eq("is_private", false)
-      .order("published_at", { ascending: false })
-      .limit(2000);
-    if (posts?.length) {
-      for (const post of posts) {
-        if (post.source_type === EDU_BLOG_SOURCE_TYPE) continue;
-        if (post.source_type === PRACTICE_BLOG_SOURCE_TYPE) continue;
-        pushUnique(byUrl, `${base}/posts/${post.id}`, {
-          lastModified: post.updated_at ? new Date(post.updated_at).toISOString() : now,
-          changeFrequency: "weekly",
-          priority: 0.6,
-        });
-      }
-    }
-  } catch (err) {
-    console.error("[sitemap] posts", err);
-  }
-
   const eduCategories = await safeList("edu-blog-categories", () => listPublishedEduBlogCategories(), []);
   for (const cat of eduCategories) {
     pushUnique(byUrl, `${base}${eduBlogCategoryPath(cat.slug)}`, {
@@ -260,6 +207,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const eduPosts = await safeList("edu-blog", () => listPublishedEduBlogPosts(), []);
   for (const post of eduPosts) {
+    if (isEduBlogDuplicateSlug(post.slug)) continue;
+    if (post.slug.startsWith("probe-tmp-")) continue;
     pushUnique(byUrl, `${base}${eduBlogPath(post.slug)}`, {
       lastModified: post.updated_at,
       changeFrequency: "weekly",

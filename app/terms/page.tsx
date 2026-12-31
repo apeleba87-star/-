@@ -1,14 +1,15 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 
 import MagamLegalPageShell from "@/components/magam/MagamLegalPageShell";
 import { isMagamFromQuery } from "@/lib/magam/brand";
 import { SITE_OPERATOR, operatorSupportEmail } from "@/lib/site/operator";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = buildPageMetadata({
   title: "이용약관",
   description: "클린아이덱스 서비스 이용약관",
-};
+  path: "/terms",
+});
 
 type Props = {
   searchParams: Promise<{ from?: string }>;

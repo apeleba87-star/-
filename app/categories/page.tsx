@@ -1,8 +1,18 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase-server";
 import Card from "@/components/Card";
+import { buildPageMetadata } from "@/lib/seo";
 
 export const revalidate = 60;
+
+export const metadata = {
+  ...buildPageMetadata({
+    title: "카테고리",
+    description: "청소·방역 업계 정보와 리포트를 카테고리별로 모아 봅니다.",
+    path: "/categories",
+  }),
+  robots: { index: false, follow: true },
+};
 
 export default async function CategoriesPage() {
   const supabase = createClient();

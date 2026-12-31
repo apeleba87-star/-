@@ -1,8 +1,15 @@
 import { getEstimateConfig } from "@/lib/estimate-config";
 import { getActiveEstimateAnalyzeBelowAd } from "@/lib/ads";
 import CleaningEstimateCalculator from "@/components/estimate/CleaningEstimateCalculator";
+import { buildPageMetadata } from "@/lib/seo";
 
 export const revalidate = 60;
+
+export const metadata = buildPageMetadata({
+  title: "청소업 견적 진단기",
+  description: "면적·인건비 기준으로 예상 견적을 산출하고 업계 평균과 비교합니다.",
+  path: "/estimate",
+});
 
 export default async function EstimatePage() {
   const [config, analyzeBelowAd] = await Promise.all([

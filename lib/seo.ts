@@ -110,6 +110,27 @@ export function resolveDemandRegionForSeo(guSlug: string): { gu: string; cityLab
   return null;
 }
 
+/** layout title template이 `| 클린아이덱스`를 붙이므로 페이지 title에서는 접미사를 뺀다. */
+export function stripSiteNameSuffix(title: string): string {
+  const suffixes = [` | ${SITE_NAME}`, ` — ${SITE_NAME}`, ` - ${SITE_NAME}`];
+  let next = title.trim();
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const suffix of suffixes) {
+      if (next.endsWith(suffix)) {
+        next = next.slice(0, -suffix.length).trim();
+        changed = true;
+      }
+    }
+  }
+  return next || SITE_NAME;
+}
+
+function brandedTitle(pageTitle: string): string {
+  return pageTitle.includes(SITE_NAME) ? pageTitle : `${pageTitle} | ${SITE_NAME}`;
+}
+
 /** 페이지별 title·description·canonical·OG·Twitter */
 export function buildPageMetadata(opts: {
   title: string;
@@ -118,12 +139,14 @@ export function buildPageMetadata(opts: {
 }): Metadata {
   const canonicalPath = opts.path.startsWith("/") ? opts.path : `/${opts.path}`;
   const url = `${getBaseUrl()}${canonicalPath}`;
+  const pageTitle = stripSiteNameSuffix(opts.title);
+  const shareTitle = brandedTitle(pageTitle);
   return {
-    title: opts.title,
+    title: pageTitle,
     description: opts.description,
     alternates: { canonical: url },
     openGraph: {
-      title: opts.title,
+      title: shareTitle,
       description: opts.description,
       url,
       siteName: SITE_NAME,
@@ -132,7 +155,7 @@ export function buildPageMetadata(opts: {
     },
     twitter: {
       card: "summary_large_image",
-      title: opts.title,
+      title: shareTitle,
       description: opts.description,
     },
   };

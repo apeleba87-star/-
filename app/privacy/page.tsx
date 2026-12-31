@@ -1,14 +1,15 @@
 import Link from "next/link";
-import type { Metadata } from "next";
 
 import MagamLegalPageShell from "@/components/magam/MagamLegalPageShell";
 import { isMagamFromQuery } from "@/lib/magam/brand";
 import { SITE_OPERATOR, operatorSupportEmail } from "@/lib/site/operator";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = buildPageMetadata({
   title: "개인정보 처리방침",
   description: "클린아이덱스 개인정보 처리방침",
-};
+  path: "/privacy",
+});
 
 type Props = {
   searchParams: Promise<{ from?: string }>;

@@ -1,14 +1,15 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import BetaTesterApplyForm from "@/components/beta/BetaTesterApplyForm";
+import { buildPageMetadata } from "@/lib/seo";
 
 const DISPLAY = "[font-family:var(--font-site-display),sans-serif]";
 
-export const metadata: Metadata = {
-  title: "베타테스터 모집 — 클린아이덱스",
+export const metadata = buildPageMetadata({
+  title: "베타테스터 모집",
   description:
     "클린아이덱스 베타테스터를 모집합니다. 현장 사진·체크리스트·고객 확인으로 작업 완료를 증명하는 시스템을 함께 다듬어 주세요.",
-};
+  path: "/beta",
+});
 
 export default function BetaRecruitmentPage() {
   return (

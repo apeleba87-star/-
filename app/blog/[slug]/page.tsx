@@ -8,12 +8,21 @@ import {
   listPublishedEduBlogPosts,
 } from "@/lib/edu-blog/queries";
 import { resolveBlogContinue } from "@/lib/edu-blog/blog-continue";
+import { eduBlogPath } from "@/lib/edu-blog/constants";
+import {
+  buildEduBlogJsonLd,
+  parseEduBlogCiteOutline,
+} from "@/lib/edu-blog/cite-outline";
+import {
+  isEduBlogDuplicateSlug,
+  resolveEduBlogCanonicalSlug,
+} from "@/lib/edu-blog/duplicate-canonical";
 import { listMergedProducts } from "@/lib/knowledge-hub/product-catalog";
 import {
   applySalesToProduct,
   getProductSalesMap,
 } from "@/lib/knowledge-hub/product-sales";
-import { buildPageMetadata } from "@/lib/seo";
+import { buildPageMetadata, getBaseUrl } from "@/lib/seo";
 
 export const revalidate = 3600;
 
@@ -30,11 +39,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const post = await getPublishedEduBlogBySlug(slug);
   if (!post) return { title: "글" };
-  return buildPageMetadata({
-    title: `${post.title} | 클린아이덱스`,
+  const canonicalSlug = resolveEduBlogCanonicalSlug(post.slug);
+  const meta = buildPageMetadata({
+    title: post.title,
     description: post.excerpt ?? `${post.title} — 청소지식`,
-    path: `/blog/${post.slug}`,
+    path: eduBlogPath(canonicalSlug),
   });
+  if (isEduBlogDuplicateSlug(post.slug)) {
+    return { ...meta, robots: { index: false, follow: true } };
+  }
+  return meta;
 }
 
 export default async function BlogPostPage({ params }: Props) {
@@ -65,9 +79,22 @@ export default async function BlogPostPage({ params }: Props) {
     products: allProducts,
   });
   const products = continued.products.map((p) => applySalesToProduct(p, salesMap));
+  const canonicalSlug = resolveEduBlogCanonicalSlug(post.slug);
+  const jsonLd = buildEduBlogJsonLd({
+    title: post.title,
+    description: post.excerpt ?? `${post.title} — 청소지식`,
+    url: `${getBaseUrl()}${eduBlogPath(canonicalSlug)}`,
+    publishedAt: post.published_at,
+    updatedAt: post.updated_at,
+    outline: parseEduBlogCiteOutline(post.body, post.excerpt),
+  });
 
   return (
     <main className="min-h-screen bg-[#f2f4f6]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <div className="page-shell py-6 sm:py-10">
         <nav className="mb-6 text-[13px] font-medium text-[#8b95a1]">
           <Link href="/" className="hover:text-[#191f28]">

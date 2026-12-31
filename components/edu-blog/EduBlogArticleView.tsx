@@ -9,9 +9,11 @@ import EduBlogNextRelated from "@/components/edu-blog/EduBlogNextRelated";
 import EduBlogContinueLinks from "@/components/edu-blog/EduBlogContinueLinks";
 import EduBlogProducts from "@/components/edu-blog/EduBlogProducts";
 import EduBlogStickyNext from "@/components/edu-blog/EduBlogStickyNext";
+import EduBlogCiteSummary from "@/components/edu-blog/EduBlogCiteSummary";
 import type { BlogContinueLink } from "@/lib/edu-blog/blog-continue";
 import { hasCoupangPartnersSales } from "@/lib/affiliate/coupang-disclosure";
 import { eduIntentLabel } from "@/lib/edu-blog/constants";
+import { parseEduBlogCiteOutline } from "@/lib/edu-blog/cite-outline";
 import { parseEduAlign, type EduImageAlign } from "@/lib/edu-blog/body-images";
 import type { EduBlogPost } from "@/lib/edu-blog/queries";
 import type { KnowledgeProduct } from "@/lib/knowledge-hub/cleaning-knowledge/types";
@@ -148,6 +150,7 @@ export default function EduBlogArticleView({
 }: Props) {
   const intent = eduIntentLabel(post.edu_intent);
   const showAffiliate = hasCoupangPartnersSales(products);
+  const citeOutline = parseEduBlogCiteOutline(post.body, post.excerpt);
 
   return (
     <article className="mx-auto max-w-3xl rounded-2xl bg-white p-5 sm:p-8 lg:p-10">
@@ -193,6 +196,8 @@ export default function EduBlogArticleView({
             {post.excerpt}
           </p>
         ) : null}
+
+        <EduBlogCiteSummary outline={citeOutline} />
       </header>
 
       <EduBlogProducts products={products} />

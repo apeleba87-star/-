@@ -1,11 +1,24 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import AdminProductPricesPanel from "@/components/admin/AdminProductPricesPanel";
 import { listAdminCatalogProducts } from "@/lib/knowledge-hub/product-catalog";
 import { loadCurrentProductPriceSnapshots } from "@/lib/knowledge-hub/product-prices";
+import { createServerSupabase } from "@/lib/supabase-server";
 
 export const dynamic = "force-dynamic";
 
+async function requirePriceViewer() {
+  const supabase = await createServerSupabase();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login?next=/admin/product-prices");
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (profile?.role !== "admin" && profile?.role !== "editor") redirect("/?admin_required=1");
+}
+
 export default async function AdminProductPricesPage() {
+  await requirePriceViewer();
   const [catalog, loaded] = await Promise.all([
     listAdminCatalogProducts(),
     loadCurrentProductPriceSnapshots(),

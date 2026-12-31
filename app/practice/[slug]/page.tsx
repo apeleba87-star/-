@@ -15,7 +15,11 @@ import {
 } from "@/lib/practice-blog/queries";
 import type { EduBlogPost } from "@/lib/edu-blog/queries";
 import { listMergedProducts } from "@/lib/knowledge-hub/product-catalog";
-import { buildPageMetadata } from "@/lib/seo";
+import {
+  buildEduBlogJsonLd,
+  parseEduBlogCiteOutline,
+} from "@/lib/edu-blog/cite-outline";
+import { buildPageMetadata, getBaseUrl } from "@/lib/seo";
 
 export const revalidate = 3600;
 
@@ -50,7 +54,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = await getPublishedPracticeBySlug(slug);
   if (!post) return { title: "글" };
   return buildPageMetadata({
-    title: `${post.title} | 클린아이덱스`,
+    title: post.title,
     description: post.excerpt ?? `${post.title} — ${PRACTICE_HUB.label}`,
     path: practiceBlogPath(post.slug),
   });
@@ -79,9 +83,21 @@ export default async function PracticePostPage({ params }: Props) {
   const products = post.product_ids
     .map((id) => productMap.get(id))
     .filter((p): p is NonNullable<typeof p> => p != null && p.status !== "draft");
+  const jsonLd = buildEduBlogJsonLd({
+    title: post.title,
+    description: post.excerpt ?? `${post.title} — ${PRACTICE_HUB.label}`,
+    url: `${getBaseUrl()}${practiceBlogPath(post.slug)}`,
+    publishedAt: post.published_at,
+    updatedAt: post.updated_at,
+    outline: parseEduBlogCiteOutline(post.body, post.excerpt),
+  });
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-teal-50/40">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <div className="page-shell py-6 sm:py-10">
         <nav className="mb-6 text-sm font-medium text-slate-500">
           <Link href="/" className="hover:text-teal-700">

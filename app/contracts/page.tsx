@@ -1,7 +1,17 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase-server";
+import { buildPageMetadata } from "@/lib/seo";
 
 export const revalidate = 60;
+
+export const metadata = {
+  ...buildPageMetadata({
+    title: "계약 현황",
+    description: "청소·방역 관련 계약 목록을 확인합니다.",
+    path: "/contracts",
+  }),
+  robots: { index: false, follow: true },
+};
 
 export default async function ContractsPage() {
   const supabase = createClient();

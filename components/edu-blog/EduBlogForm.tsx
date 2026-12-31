@@ -354,7 +354,7 @@ export default function EduBlogForm({
           value={body}
           onChange={(e) => setBody(e.target.value)}
           className="input min-h-[280px] font-mono text-sm"
-          placeholder={"## 요석이란?\n\n정의 문단\n\n## 왜 생기는가?\n\n- 소변 미네랄\n- 수돗물 석회\n\n> 핵심 한 줄"}
+          placeholder={"첫 문장에 한 줄 답을 씁니다.\n\n> 핵심 한 줄 대상·농도·시간·헹굼을 한 문장으로.\n\n## 사용 순서\n\n1. 재질 확인\n2. 도포\n3. 대기\n4. 문지르기\n5. 헹굼\n\n## 주의사항\n\n- 락스와 혼합 금지\n- 대리석 사용 금지\n\n## 자주 묻는 질문\n\n### Q. 바로 닦아도 되나요?\n\nA. 반응 시간을 준 뒤 닦습니다."}
         />
         <div className="mt-2">
           <EduBlogImageManager body={body} onChange={setBody} disabled={loading} />

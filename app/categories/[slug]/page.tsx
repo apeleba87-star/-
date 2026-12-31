@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase-server";
 import type { Metadata } from "next";
+import { buildPageMetadata } from "@/lib/seo";
 
 export const revalidate = 60;
 
@@ -17,8 +18,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     .single();
   if (!category) return {};
   return {
-    title: category.name,
-    description: `클린아이덱스 ${category.name} 카테고리 — 청소·방역 업계 정보와 리포트`,
+    ...buildPageMetadata({
+      title: category.name,
+      description: `클린아이덱스 ${category.name} 카테고리 — 청소·방역 업계 정보와 리포트`,
+      path: `/categories/${slug}`,
+    }),
+    robots: { index: false, follow: true },
   };
 }
 
