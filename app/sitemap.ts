@@ -53,8 +53,6 @@ const STATIC_PATHS: { path: string; priority?: number; changeFrequency?: "daily"
   { path: "/inquiry/move-in", priority: 0.85, changeFrequency: "monthly" },
   { path: "/tenders", priority: 0.8, changeFrequency: "daily" },
   { path: "/tender-awards", priority: 0.75, changeFrequency: "daily" },
-  { path: "/beta", priority: 0.7, changeFrequency: "weekly" },
-  { path: "/estimate", priority: 0.6, changeFrequency: "monthly" },
   { path: "/privacy", priority: 0.3, changeFrequency: "monthly" },
   { path: "/terms", priority: 0.3, changeFrequency: "monthly" },
   { path: "/about", priority: 0.4, changeFrequency: "monthly" },

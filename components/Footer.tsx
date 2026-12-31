@@ -16,7 +16,6 @@ const PRIMARY_LINKS: FooterLink[] = [
   { href: "/pollution", label: "오염" },
   { href: "/blog", label: "블로그" },
   { href: "/questions", label: "질문" },
-  { href: "/ai-blog", label: "AI 블로그" },
 ];
 
 const LEGAL_LINKS: FooterLink[] = [

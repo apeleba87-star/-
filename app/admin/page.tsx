@@ -9,22 +9,29 @@ export default async function AdminDashboardPage() {
     { count: postsCount },
     { count: reportsCount },
     { count: usersCount },
-    betaRes,
     inquiryRes,
   ] = await Promise.all([
     supabase.from("posts").select("*", { count: "exact", head: true }),
     supabase.from("reports").select("*", { count: "exact", head: true }).eq("status", "pending"),
     supabase.from("profiles").select("*", { count: "exact", head: true }),
-    supabase.from("beta_applications").select("*", { count: "exact", head: true }).eq("review_status", "new"),
     supabase.from("cleaning_inquiries").select("*", { count: "exact", head: true }).eq("status", "pending"),
   ]);
 
-  const betaNew = betaRes.error ? 0 : (betaRes.count ?? 0);
   const inquiryPending = inquiryRes.error ? 0 : (inquiryRes.count ?? 0);
 
   return (
     <div>
       <h1 className="mb-8 text-2xl font-bold text-slate-900">관리자 대시보드</h1>
+
+      <Link
+        href="/admin/command"
+        className="mb-8 block rounded-2xl border-2 border-slate-900 bg-slate-900 px-5 py-4 text-white transition hover:bg-slate-800"
+      >
+        <h2 className="font-black">총괄 보드</h2>
+        <p className="mt-1 text-sm text-slate-200">
+          대표 지시, 부서 처리, 결과, 다음 할 일을 한눈에 봅니다.
+        </p>
+      </Link>
 
       <section className="mb-8">
         <h2 className="mb-3 text-sm font-semibold text-slate-500">콘텐츠 편집</h2>
@@ -88,7 +95,7 @@ export default async function AdminDashboardPage() {
         </div>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Link href="/admin/users" className="card block hover:border-blue-200">
           <h3 className="text-sm font-medium text-slate-500">총 사용자</h3>
           <p className="mt-1 text-2xl font-bold text-slate-800">{usersCount ?? 0}명</p>
@@ -96,10 +103,6 @@ export default async function AdminDashboardPage() {
         <Link href="/admin/cleaning-inquiries?status=pending" className="card block hover:border-teal-200">
           <h3 className="text-sm font-medium text-slate-500">견적 문의 (대기)</h3>
           <p className="mt-1 text-2xl font-bold text-teal-800">{inquiryPending}건</p>
-        </Link>
-        <Link href="/admin/beta-applications?status=new" className="card block hover:border-teal-200">
-          <h3 className="text-sm font-medium text-slate-500">베타 지원 (신규)</h3>
-          <p className="mt-1 text-2xl font-bold text-teal-800">{betaNew ?? 0}건</p>
         </Link>
         <Link href="/admin/posts" className="card block hover:border-blue-200">
           <h3 className="text-sm font-medium text-slate-500">글</h3>

@@ -45,6 +45,11 @@ export default function AdminSidebar() {
   const sidebarContent = (
     <div className="flex flex-col gap-1">
       <NavLink href="/admin" label="대시보드" active={pathname === "/admin"} />
+      <NavLink
+        href="/admin/command"
+        label="총괄 보드"
+        active={pathname === "/admin/command"}
+      />
       {ADMIN_HUBS.map((hub) => {
         const hubActive = isAdminHubActive(pathname, hub);
         return (

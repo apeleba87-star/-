@@ -337,7 +337,9 @@ export default function EduBlogForm({
       <div>
         <label className="label">본문 (마크다운)</label>
         <p className="mb-1.5 text-xs text-slate-500">
-          글은 마크다운으로 작성하세요. 사진은 위에서 넣은 다음, 아래에서{" "}
+          글은 마크다운으로 작성하세요. 한 글에 의도 하나만 두고, 본문은 공백 포함
+          2,500~4,000자로 씁니다. 첫 문장 답, 「핵심 한 줄」, 「사용 순서」, 「주의사항」,
+          「자주 묻는 질문」을 넣습니다. 사진은 위에서 넣은 다음, 아래에서{" "}
           <strong className="font-semibold text-slate-700">원하는 문단 칸으로 드래그</strong>해
           위치를 정하세요.
         </p>

@@ -81,6 +81,21 @@ export const VAULT_ADMIN_LINKS: VaultLink[] = [
     label: "협력센터 관리",
     description: "협력 업체·포트폴리오",
   },
+  {
+    href: "/admin/categories",
+    label: "옛 콘텐츠 카테고리",
+    description: "약품·장비·근로·업계이슈 분류. 공개 /categories 는 숨김",
+  },
+  {
+    href: "/admin/estimate-config",
+    label: "견적 단가",
+    description: "견적 진단기 단가. 공개 /estimate 는 숨김",
+  },
+  {
+    href: "/admin/beta-applications",
+    label: "베타 지원",
+    description: "베타 신청 검토. 공개 /beta 는 사이트맵에서 제외",
+  },
 ];
 
 /** 공개 URL — 메뉴·sitemap 제외, 직접 접근 시 홈/서비스로 리다이렉트 */
@@ -101,6 +116,9 @@ export const VAULT_PUBLIC_PREVIEWS: VaultLink[] = [
   { href: "/facilities", label: "시설 허브", description: "302 → /" },
   { href: "/cleanidex", label: "클린아이덱스 SaaS 웹", description: "301 → /" },
   { href: "/news", label: "데이터랩(/news)", description: "301 → /services" },
+  { href: "/categories", label: "옛 콘텐츠 카테고리", description: "302 → / (숨김)" },
+  { href: "/contracts", label: "계약 현황", description: "302 → / (숨김, 데이터 없음)" },
+  { href: "/estimate", label: "견적 진단기", description: "302 → / (숨김)" },
 ];
 
 /** vercel.json에서 뺀 비용 cron — 보관함 안내용 */

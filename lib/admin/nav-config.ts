@@ -116,7 +116,6 @@ export const ADMIN_HUBS: AdminHub[] = [
       { href: "/admin/subscription-config", label: "구독 금액", description: "요금·프로모 설정" },
       { href: "/admin/ai-blog-billing", label: "AI 블로그 결제", description: "체험·프로모·정상가" },
       { href: "/admin/product-sales-clicks", label: "구매하기 클릭", description: "제품 구매 CTA 클릭 집계" },
-      { href: "/admin/beta-applications", label: "베타 지원", description: "베타 신청 검토" },
     ],
   },
   {
@@ -147,12 +146,10 @@ export const ADMIN_HUBS: AdminHub[] = [
     id: "settings",
     label: "설정",
     href: "/admin/settings",
-    description: "사용자, 카테고리, 업종, 견적 단가",
+    description: "사용자, 업종",
     items: [
       { href: "/admin/users", label: "사용자", description: "회원 목록·역할" },
-      { href: "/admin/categories", label: "카테고리", description: "콘텐츠 카테고리" },
       { href: "/admin/industries", label: "업종 관리", description: "업종 마스터 데이터" },
-      { href: "/admin/estimate-config", label: "견적 단가", description: "견적 계산 단가 설정" },
     ],
   },
   {
@@ -216,7 +213,7 @@ export function findAdminNavItem(pathname: string): AdminNavItem | null {
 /** Legacy paths that should still resolve under a hub */
 export function isKnownAdminPath(pathname: string): boolean {
   const path = normalizePath(pathname);
-  if (path === "/admin") return true;
+  if (path === "/admin" || path === "/admin/command") return true;
   if (getAdminHubForPath(path)) return true;
   return ALL_ITEM_HREFS.some((href) => pathMatches(path, href));
 }

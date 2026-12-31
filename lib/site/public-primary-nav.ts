@@ -4,7 +4,6 @@ import {
   Droplets,
   Home,
   MessageCircleQuestion,
-  PenLine,
   Wrench,
 } from "lucide-react";
 import { KNOWLEDGE_NAV, PRACTICE_NAV } from "@/lib/edu-blog/constants";
@@ -91,7 +90,7 @@ export function assertKnowledgeAndPracticeAreSiblingLinks(
 
 /**
  * 현장 실무자용 공개 메뉴.
- * 제품·장비·오염·블로그·질문 (+ AI 블로그 옆방). 허브·입찰 전용관 제외.
+ * 제품·장비·오염·블로그·질문. 허브·입찰 전용관·현장 도구는 제외.
  */
 export const PRIMARY_NAV_ITEMS: PrimaryNavEntry[] = sanitizePrimaryNavItems([
   { kind: "link", href: "/", label: "홈", Icon: Home },
@@ -110,12 +109,5 @@ export const PRIMARY_NAV_ITEMS: PrimaryNavEntry[] = sanitizePrimaryNavItems([
     href: "/questions",
     label: "질문",
     Icon: MessageCircleQuestion,
-  },
-  {
-    kind: "link",
-    href: "/ai-blog",
-    label: "AI 블로그",
-    shortLabel: "AI블로그",
-    Icon: PenLine,
   },
 ]);

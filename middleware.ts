@@ -255,6 +255,9 @@ export async function middleware(req: NextRequest) {
     "/marketing-report",
     "/job-market-report",
     "/magam",
+    "/categories",
+    "/contracts",
+    "/estimate",
   ]);
   if (
     vaultHiddenExact.has(pathname) ||
@@ -265,6 +268,8 @@ export async function middleware(req: NextRequest) {
     pathname.startsWith("/ugc/") ||
     pathname.startsWith("/marketing-report/") ||
     pathname.startsWith("/job-market-report/") ||
+    pathname.startsWith("/categories/") ||
+    pathname.startsWith("/estimate/") ||
     pathname === "/p" ||
     pathname.startsWith("/p/")
   ) {

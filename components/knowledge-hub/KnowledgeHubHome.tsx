@@ -66,12 +66,6 @@ export default function KnowledgeHubHome() {
           <Link href="/blog" className="underline-offset-2 hover:text-[#191f28] hover:underline">
             블로그
           </Link>
-          <span className="text-[#e5e8eb]" aria-hidden>
-            |
-          </span>
-          <Link href="/ai-blog" className="underline-offset-2 hover:text-[#191f28] hover:underline">
-            AI 블로그
-          </Link>
         </div>
 
         {/* 웹: 오염 | 제품 자주 찾기 힌트 */}
