@@ -560,6 +560,40 @@ export default function ProductDetailView({
           )}
         </section>
 
+        {relatedPollutions[0] || relatedBlogs[0] ? (
+          <section style={{ marginBottom: 22 }}>
+            <SectionHead title="이어서 확인" color={PRIMARY} subtitle="이 제품이 쓰이는 오염과 글" />
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {[...relatedPollutions.slice(0, 2), ...relatedBlogs.slice(0, 1)].map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    background: "#fff",
+                    borderRadius: 16,
+                    border: `1px solid ${BORDER}`,
+                    boxShadow: CARD_SHADOW,
+                    padding: "14px 16px",
+                    textDecoration: "none",
+                  }}
+                >
+                  <span style={{ minWidth: 0 }}>
+                    <span style={{ display: "block", fontSize: 15, fontWeight: 800, color: TEXT }}>{item.title}</span>
+                    <span style={{ display: "block", marginTop: 2, fontSize: 13, color: TEXT_SEC }}>
+                      {item.subtitle ?? item.category ?? "관련 안내"}
+                    </span>
+                  </span>
+                  <span style={{ flexShrink: 0, fontSize: 13, fontWeight: 800, color: PRIMARY }}>보기</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
         {/* 기본 사용법 */}
         <section ref={setSectionRef(0)} id="howto" style={{ marginBottom: 22 }}>
           <SectionHead title="기본 사용법" color={PRIMARY} subtitle="희석·대기·절차 요약" />

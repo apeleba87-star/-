@@ -2,7 +2,11 @@ import { notFound } from "next/navigation";
 import ProductDetailView, {
   type ProductExploreLink,
 } from "@/components/knowledge-hub/ProductDetailView";
-import { listPublishedEduBlogPostsForProduct } from "@/lib/edu-blog/queries";
+import {
+  listPublishedEduBlogPosts,
+  listPublishedEduBlogPostsForProduct,
+} from "@/lib/edu-blog/queries";
+import { matchProductsInText } from "@/lib/edu-blog/blog-continue";
 import {
   getCleaningKnowledgeDb,
   getContaminantById,
@@ -104,12 +108,13 @@ export default async function ProductDetailPage({ params }: Props) {
   const { id } = await params;
 
   // 카탈로그·판매·전후·관련글·질문을 병렬로 — 순차 await 제거
-  const [allProducts, salesMap, productBeforeAfter, blogs, relatedQuestions, allEquipment] =
+  const [allProducts, salesMap, productBeforeAfter, linkedBlogs, publishedBlogs, relatedQuestions, allEquipment] =
     await Promise.all([
       listMergedProducts(),
       getProductSalesMap(),
       getProductBeforeAfter(id),
       listPublishedEduBlogPostsForProduct(id, 4).catch(() => []),
+      listPublishedEduBlogPosts().catch(() => []),
       listQuestionsForProduct(id).catch(() => []),
       listPublishedEquipment().catch(() => []),
     ]);
@@ -118,6 +123,13 @@ export default async function ProductDetailPage({ params }: Props) {
   if (!base) notFound();
 
   const product = applySalesToProduct(base, salesMap);
+  const blogs = [...linkedBlogs];
+  for (const post of publishedBlogs) {
+    if (blogs.length >= 4) break;
+    if (blogs.some((blog) => blog.slug === post.slug)) continue;
+    if (!matchProductsInText([product], post.title).length) continue;
+    blogs.push({ ...post, body: null });
+  }
   const purchase = resolveProductPurchase(product);
   const db = getCleaningKnowledgeDb();
   const recipes = db.recipes.filter((r) => r.productId === id);

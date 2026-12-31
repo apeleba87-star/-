@@ -6,8 +6,10 @@ import remarkGfm from "remark-gfm";
 import { BookOpen } from "lucide-react";
 import AffiliateDisclosure from "@/components/affiliate/AffiliateDisclosure";
 import EduBlogNextRelated from "@/components/edu-blog/EduBlogNextRelated";
+import EduBlogContinueLinks from "@/components/edu-blog/EduBlogContinueLinks";
 import EduBlogProducts from "@/components/edu-blog/EduBlogProducts";
 import EduBlogStickyNext from "@/components/edu-blog/EduBlogStickyNext";
+import type { BlogContinueLink } from "@/lib/edu-blog/blog-continue";
 import { hasCoupangPartnersSales } from "@/lib/affiliate/coupang-disclosure";
 import { eduIntentLabel } from "@/lib/edu-blog/constants";
 import { parseEduAlign, type EduImageAlign } from "@/lib/edu-blog/body-images";
@@ -19,6 +21,7 @@ type Props = {
   nextPost: EduBlogPost | null;
   relatedPosts: EduBlogPost[];
   products: KnowledgeProduct[];
+  continueLinks?: BlogContinueLink[];
   hubHref?: string;
   hubLabel?: string;
   postPath?: (slug: string) => string;
@@ -137,6 +140,7 @@ export default function EduBlogArticleView({
   nextPost,
   relatedPosts,
   products,
+  continueLinks = [],
   hubHref = "/blog",
   hubLabel = "청소지식",
   postPath,
@@ -191,6 +195,9 @@ export default function EduBlogArticleView({
         ) : null}
       </header>
 
+      <EduBlogProducts products={products} />
+      <EduBlogContinueLinks links={continueLinks} />
+
       <div className="edu-blog-body mt-2 after:clear-both after:block after:content-['']">
         {post.body ? (
           <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
@@ -206,9 +213,17 @@ export default function EduBlogArticleView({
         relatedPosts={relatedPosts}
         postPath={postPath}
       />
-      <EduBlogProducts products={products} />
 
       {(() => {
+        if (products[0]) {
+          return (
+            <EduBlogStickyNext
+              targetId="edu-blog-products-heading"
+              label="맞는 제품 보기"
+              title={products[0].name}
+            />
+          );
+        }
         const target = nextPost ?? relatedPosts[0] ?? null;
         if (!target) return null;
         return <EduBlogStickyNext targetId="edu-blog-next-section" title={target.title} />;

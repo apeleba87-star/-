@@ -57,6 +57,11 @@ export const ADMIN_HUBS: AdminHub[] = [
         description: "외부(Content OS)가 보낸 제품 제안 검토·승인",
       },
       {
+        href: "/admin/growth",
+        label: "주간 성장 성과",
+        description: "랜딩·재방문·구매 클릭·Google 검색어",
+      },
+      {
         href: "/admin/product-sales-clicks",
         label: "구매하기 클릭",
         description: "제품별·기간별 구매 CTA 클릭 수",

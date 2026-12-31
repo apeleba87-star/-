@@ -7,6 +7,7 @@ import {
   getPublishedEduBlogsBySlugs,
   listPublishedEduBlogPosts,
 } from "@/lib/edu-blog/queries";
+import { resolveBlogContinue } from "@/lib/edu-blog/blog-continue";
 import { listMergedProducts } from "@/lib/knowledge-hub/product-catalog";
 import {
   applySalesToProduct,
@@ -57,11 +58,13 @@ export default async function BlogPostPage({ params }: Props) {
     listMergedProducts(),
     getProductSalesMap(),
   ]);
-  const productMap = new Map(allProducts.map((p) => [p.id, p]));
-  const products = post.product_ids
-    .map((id) => productMap.get(id))
-    .filter((p): p is NonNullable<typeof p> => p != null && p.status !== "draft")
-    .map((p) => applySalesToProduct(p, salesMap));
+  const continued = resolveBlogContinue({
+    title: post.title,
+    body: post.body,
+    storedIds: post.product_ids,
+    products: allProducts,
+  });
+  const products = continued.products.map((p) => applySalesToProduct(p, salesMap));
 
   return (
     <main className="min-h-screen bg-[#f2f4f6]">
@@ -83,6 +86,7 @@ export default async function BlogPostPage({ params }: Props) {
           nextPost={nextPost}
           relatedPosts={relatedPosts}
           products={products}
+          continueLinks={continued.links}
         />
       </div>
     </main>

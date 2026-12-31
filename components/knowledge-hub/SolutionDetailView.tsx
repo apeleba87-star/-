@@ -171,6 +171,7 @@ export default function SolutionDetailView({ data }: Props) {
     { id: "explore", label: "더 탐색" },
   ];
 
+  const nextProduct = content.recommendations.find((item) => item.href) ?? null;
   const nextSibling = siblings[0] ?? null;
   const chipLabels = [placeLabel, spaceLabel, partLabel].filter(Boolean);
 
@@ -482,10 +483,17 @@ export default function SolutionDetailView({ data }: Props) {
                 const accent = ph?.color ?? (i === 0 ? PRIMARY : "#64748b");
                 const top = i === 0;
                 return (
-                  <button
+                  <div
                     key={key}
-                    type="button"
+                    role="button"
+                    tabIndex={0}
                     onClick={() => setExpandedProduct(expanded ? null : key)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setExpandedProduct(expanded ? null : key);
+                      }
+                    }}
                     style={{
                       textAlign: "left",
                       cursor: "pointer",
@@ -534,6 +542,22 @@ export default function SolutionDetailView({ data }: Props) {
                         >
                           {r.label}
                         </div>
+                        {r.href ? (
+                          <Link
+                            href={r.href}
+                            onClick={(e) => e.stopPropagation()}
+                            style={{
+                              display: "inline-flex",
+                              marginTop: 10,
+                              fontSize: 13,
+                              fontWeight: 800,
+                              color: accent,
+                              textDecoration: "none",
+                            }}
+                          >
+                            이 제품 사용법 보기 →
+                          </Link>
+                        ) : null}
                         <div
                           style={{
                             marginTop: 8,
@@ -635,7 +659,7 @@ export default function SolutionDetailView({ data }: Props) {
                         ) : null}
                       </div>
                     ) : null}
-                  </button>
+                  </div>
                 );
               })}
             </div>
@@ -869,7 +893,7 @@ export default function SolutionDetailView({ data }: Props) {
         </section>
       </article>
 
-      {nextSibling && showNextBar ? (
+      {(nextProduct || nextSibling) && showNextBar ? (
         <div
           style={{
             position: "fixed",
@@ -899,7 +923,9 @@ export default function SolutionDetailView({ data }: Props) {
             }}
           >
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: TEXT_SEC }}>다음으로 볼 가이드</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: TEXT_SEC }}>
+                {nextProduct ? "이 제품 사용법" : "다음으로 볼 가이드"}
+              </div>
               <div
                 style={{
                   marginTop: 2,
@@ -911,11 +937,11 @@ export default function SolutionDetailView({ data }: Props) {
                   textOverflow: "ellipsis",
                 }}
               >
-                {nextSibling.title}
+                {nextProduct ? nextProduct.label : nextSibling?.title}
               </div>
             </div>
             <Link
-              href={getSolutionPath(nextSibling)}
+              href={nextProduct?.href ?? getSolutionPath(nextSibling!)}
               style={{
                 flexShrink: 0,
                 borderRadius: 12,

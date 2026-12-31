@@ -4,6 +4,7 @@ import { Black_Han_Sans, Noto_Sans_KR } from "next/font/google";
 import "./globals.css";
 import SiteShell from "@/components/layout/SiteShell";
 import SiteBrandingScripts from "@/components/layout/SiteBrandingScripts";
+import NaverAnalyticsRouteHits from "@/components/analytics/NaverAnalyticsRouteHits";
 import RadarAdPlacementPreviewBoot from "@/components/advertise/RadarAdPlacementPreviewBoot";
 import SupabaseSessionRefresh from "@/components/auth/SupabaseSessionRefresh";
 import { getBaseUrl, defaultTitle, defaultDescription, SITE_NAME, seoKeywords } from "@/lib/seo";
@@ -118,6 +119,7 @@ window.wcs_add["wa"] = "1b37d6dbad0a760";
   document.head.appendChild(s);
 })();`}
         </Script>
+        <NaverAnalyticsRouteHits />
         <SiteBrandingScripts />
         <SupabaseSessionRefresh />
         <RadarAdPlacementPreviewBoot />
