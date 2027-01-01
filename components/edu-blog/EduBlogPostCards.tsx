@@ -43,6 +43,7 @@ export default function EduBlogPostCards({
           <li key={post.id} className="overflow-hidden rounded-2xl bg-white">
             <Link
               href={eduBlogPath(post.slug)}
+              prefetch={false}
               className="group flex items-center gap-3 px-4 py-4 transition hover:bg-[#f9fafb] active:bg-[#f2f4f6] sm:px-5"
             >
               <span className="min-w-0 flex-1">

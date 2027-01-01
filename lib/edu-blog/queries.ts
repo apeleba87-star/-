@@ -78,11 +78,17 @@ function normalizePost(row: {
   };
 }
 
-/** 공개 목록 — 발행·비공개 제외 edu_blog만. 예약 발행(미래 published_at)은 시각이 지나야 노출된다. */
-export async function listPublishedEduBlogPosts(): Promise<EduBlogPost[]> {
+export const EDU_BLOG_LIST_CACHE_TAG = "edu-blog-list";
+
+const SELECT_COLS_LITE =
+  "id, title, slug, excerpt, edu_intent, edu_category_id, next_slug, related_slugs, product_ids, published_at, updated_at";
+const SELECT_COLS_LITE_LEGACY =
+  "id, title, slug, excerpt, edu_intent, next_slug, related_slugs, product_ids, published_at, updated_at";
+
+async function loadPublishedEduBlogPostSummaries(): Promise<EduBlogPost[]> {
   const supabase = createClient();
   const nowIso = new Date().toISOString();
-  const { data, error } = await selectEduPosts(async (cols) => {
+  const run = async (cols: string) => {
     const result = await supabase
       .from("posts")
       .select(cols)
@@ -93,25 +99,37 @@ export async function listPublishedEduBlogPosts(): Promise<EduBlogPost[]> {
       .not("slug", "is", null)
       .order("published_at", { ascending: false });
     return { data: result.data as unknown[] | null, error: result.error };
-  });
+  };
 
+  let { data, error } = await run(SELECT_COLS_LITE);
+  if (error && isMissingEduCategoryColumn(error.message)) {
+    ({ data, error } = await run(SELECT_COLS_LITE_LEGACY));
+  }
   if (error) {
     console.error("[edu-blog] listPublishedEduBlogPosts:", error.message);
     return [];
   }
 
   return (data ?? [])
-    .map((row) => normalizePost(row as Parameters<typeof normalizePost>[0]))
+    .map((row) =>
+      normalizePost({
+        ...(row as Parameters<typeof normalizePost>[0]),
+        body: null,
+      }),
+    )
     .filter((p): p is EduBlogPost => p != null);
+}
+
+/** 공개 목록 — 발행·비공개 제외 edu_blog만. 본문은 가져오지 않는다. 예약 발행(미래 published_at)은 시각이 지나야 노출된다. */
+export function listPublishedEduBlogPosts(): Promise<EduBlogPost[]> {
+  return unstable_cache(loadPublishedEduBlogPostSummaries, ["edu-blog-list"], {
+    revalidate: 3600,
+    tags: [EDU_BLOG_LIST_CACHE_TAG],
+  })();
 }
 
 /** 제품 상세 카드용 — body 제외, 해당 product_id만, 짧게 캐시 */
 export type EduBlogPostLite = Omit<EduBlogPost, "body"> & { body: null };
-
-const SELECT_COLS_LITE =
-  "id, title, slug, excerpt, edu_intent, edu_category_id, next_slug, related_slugs, product_ids, published_at, updated_at";
-const SELECT_COLS_LITE_LEGACY =
-  "id, title, slug, excerpt, edu_intent, next_slug, related_slugs, product_ids, published_at, updated_at";
 
 async function loadPublishedEduBlogPostsForProduct(
   productId: string,
@@ -171,7 +189,7 @@ export function listPublishedEduBlogPostsForProduct(
   )();
 }
 
-/** 공개 칸(카테고리)별 목록 */
+/** 공개 칸(카테고리)별 목록 — 본문 제외 */
 export async function listPublishedEduBlogPostsByCategory(
   categoryId: string,
   opts?: { limit?: number },
@@ -181,7 +199,7 @@ export async function listPublishedEduBlogPostsByCategory(
   const limit = Math.min(Math.max(opts?.limit ?? 50, 1), 200);
   const { data, error } = await supabase
     .from("posts")
-    .select(SELECT_COLS)
+    .select(SELECT_COLS_LITE)
     .eq("source_type", EDU_BLOG_SOURCE_TYPE)
     .eq("edu_category_id", categoryId)
     .not("published_at", "is", null)
@@ -201,7 +219,12 @@ export async function listPublishedEduBlogPostsByCategory(
   }
 
   return (data ?? [])
-    .map((row) => normalizePost(row as Parameters<typeof normalizePost>[0]))
+    .map((row) =>
+      normalizePost({
+        ...(row as Parameters<typeof normalizePost>[0]),
+        body: null,
+      }),
+    )
     .filter((p): p is EduBlogPost => p != null);
 }
 

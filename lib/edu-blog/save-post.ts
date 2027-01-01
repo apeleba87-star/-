@@ -1,4 +1,5 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { EDU_BLOG_LIST_CACHE_TAG } from "@/lib/edu-blog/queries";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { EDU_BLOG_SOURCE_TYPE } from "@/lib/edu-blog/constants";
 
@@ -87,6 +88,7 @@ function buildPayload(input: EduBlogSaveInput, published_at: string | null) {
 }
 
 function revalidateEduBlog(slug: string) {
+  revalidateTag(EDU_BLOG_LIST_CACHE_TAG, { expire: 0 });
   revalidatePath("/blog");
   revalidatePath("/admin/blog");
   revalidatePath(`/blog/${encodeURIComponent(slug)}`);

@@ -18,6 +18,8 @@ import {
 } from "@/lib/tenders/user-focus";
 import { saveUserTenderFocus, clearUserTenderFocus } from "./actions";
 import { dispatchTenderFocusUpdated } from "@/lib/tenders/tender-focus-events";
+import { createClient } from "@/lib/supabase";
+import { countOpenTenders } from "@/lib/tenders/user-focus";
 
 const MAX_INDUSTRIES = 4;
 
@@ -70,6 +72,7 @@ type Props = {
   /** 시·군·구 (시·도 선택 시에만, 빈 문자열이면 시·도 전체만) */
   initialGugun?: string;
   initialSort?: SortId;
+  initialClosedOnly?: boolean;
   industryListAd?: HomeAdSlotWithCampaign | null;
   isLoggedIn?: boolean;
   savedFocus?: UserTenderFocusRow | null;
@@ -83,6 +86,7 @@ function buildListUrl(params: {
   region: string;
   gugun: string;
   sort: string;
+  closedOnly?: boolean;
 }): string {
   const regionSido = params.region === "전체 지역" ? null : params.region;
   const q =
@@ -93,7 +97,9 @@ function buildListUrl(params: {
       regionGugun: params.gugun.trim() || null,
       sort: params.sort !== "posted" ? params.sort : undefined,
     });
-  return q || "/tenders";
+  const base = q || "/tenders";
+  if (!params.closedOnly) return base;
+  return base.includes("?") ? `${base}&closed=1` : `${base}?closed=1`;
 }
 
 function serializeFilterKey(industry: string[], region: string, gugun: string, sort: string): string {
@@ -112,11 +118,12 @@ export default function TendersListWithFilters({
   initialRegion = "전체 지역",
   initialGugun = "",
   initialSort = "posted",
+  initialClosedOnly = false,
   industryListAd = null,
-  isLoggedIn = false,
-  savedFocus = null,
+  isLoggedIn: initialLoggedIn = false,
+  savedFocus: initialSavedFocus = null,
   totalOpenCount = 0,
-  myFocusOpenCount = null,
+  myFocusOpenCount: initialFocusCount = null,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -125,11 +132,60 @@ export default function TendersListWithFilters({
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
   const [industryCapTip, setIndustryCapTip] = useState(false);
   const [showSaveBanner, setShowSaveBanner] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(initialLoggedIn);
+  const [savedFocus, setSavedFocus] = useState(initialSavedFocus);
+  const [myFocusOpenCount, setMyFocusOpenCount] = useState(initialFocusCount);
+
+  useEffect(() => {
+    let cancelled = false;
+    const supabase = createClient();
+    void (async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (cancelled) return;
+      const user = session?.user ?? null;
+      if (!user) {
+        setIsLoggedIn(false);
+        setSavedFocus(null);
+        setMyFocusOpenCount(null);
+        return;
+      }
+      setIsLoggedIn(true);
+      const { data: focusRow } = await supabase
+        .from("user_tender_focus")
+        .select("user_id, region_sido, region_gugun, industry_codes, updated_at")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (cancelled) return;
+      const focus =
+        focusRow && typeof focusRow === "object" ? (focusRow as UserTenderFocusRow) : null;
+      setSavedFocus(focus);
+      if (!focus) {
+        setMyFocusOpenCount(null);
+        return;
+      }
+      try {
+        const count = await countOpenTenders(supabase, {
+          industryCodes: focus.industry_codes ?? [],
+          regionSido: focus.region_sido,
+          regionGugun: focus.region_gugun,
+        });
+        if (!cancelled) setMyFocusOpenCount(count);
+      } catch {
+        if (!cancelled) setMyFocusOpenCount(0);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const selectedIndustryCodes = initialIndustryCodes;
   const selectedRegion = initialRegion;
   const selectedGugun = initialGugun;
   const sortBy = initialSort;
+  const closedOnly = initialClosedOnly;
 
   /** 정렬 변경만 한 경우에는 내 관심 배너를 띄우지 않음 */
   const filterKeyForBanner = useMemo(
@@ -211,6 +267,7 @@ export default function TendersListWithFilters({
           region: selectedRegion,
           gugun: selectedGugun,
           sort: sortBy,
+          closedOnly,
         })
       );
       return;
@@ -221,12 +278,13 @@ export default function TendersListWithFilters({
       return;
     }
     router.push(
-      buildListUrl({
-        industry: [...selectedIndustryCodes, code],
-        region: selectedRegion,
-        gugun: selectedGugun,
-        sort: sortBy,
-      })
+        buildListUrl({
+          industry: [...selectedIndustryCodes, code],
+          region: selectedRegion,
+          gugun: selectedGugun,
+          sort: sortBy,
+          closedOnly,
+        })
     );
   };
 
@@ -240,6 +298,7 @@ export default function TendersListWithFilters({
         region,
         gugun: nextGugun,
         sort: sortBy,
+        closedOnly,
       })
     );
   };
@@ -251,6 +310,7 @@ export default function TendersListWithFilters({
         region: selectedRegion,
         gugun,
         sort: sortBy,
+        closedOnly,
       })
     );
   };
@@ -262,6 +322,7 @@ export default function TendersListWithFilters({
         region: selectedRegion,
         gugun: selectedGugun,
         sort,
+        closedOnly,
       })
     );
   };
@@ -550,7 +611,35 @@ export default function TendersListWithFilters({
             <span className="font-semibold text-slate-500">{closedTenders.length}</span>개
           </>
         )}
-        <span className="ml-1 text-xs text-slate-400">(목록 최대 50건)</span>
+        <span className="ml-1 text-xs text-slate-400">(목록 최대 20건)</span>
+      </p>
+      <p className="mb-4 text-sm">
+        {closedOnly ? (
+          <Link
+            href={buildListUrl({
+              industry: selectedIndustryCodes,
+              region: selectedRegion,
+              gugun: selectedGugun,
+              sort: sortBy,
+            })}
+            className="font-medium text-blue-600 hover:underline"
+          >
+            진행 중 공고 보기
+          </Link>
+        ) : (
+          <Link
+            href={buildListUrl({
+              industry: selectedIndustryCodes,
+              region: selectedRegion,
+              gugun: selectedGugun,
+              sort: sortBy,
+              closedOnly: true,
+            })}
+            className="font-medium text-slate-600 hover:underline"
+          >
+            마감된 공고 보기
+          </Link>
+        )}
       </p>
 
       {openTenders.length === 0 && closedTenders.length === 0 ? (

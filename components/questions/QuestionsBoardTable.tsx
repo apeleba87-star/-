@@ -45,6 +45,7 @@ export default function QuestionsBoardTable({ items }: Props) {
           >
             <Link
               href={questionPath(q.id, q.slug)}
+              prefetch={false}
               className="group flex items-center gap-3 px-4 py-3.5 transition hover:bg-[#f9fafb] active:bg-[#f2f4f6] sm:gap-4 sm:px-5"
             >
               <div className="min-w-0 flex-1">

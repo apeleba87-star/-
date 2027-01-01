@@ -1,10 +1,10 @@
-import { createClient, createServerSupabase } from "@/lib/supabase-server";
+import { createClient } from "@/lib/supabase-server";
 import type { TenderBidCardT } from "@/components/tender/TenderBidCard";
 import { Suspense } from "react";
+import { unstable_cache } from "next/cache";
 import TendersListWithFilters from "./TendersListWithFilters";
 import { getActiveTendersIndustryListAd } from "@/lib/ads";
 import { countOpenTenders, parseGugunParam } from "@/lib/tenders/user-focus";
-import type { UserTenderFocusRow } from "@/lib/tenders/user-focus";
 import { buildPageMetadata, tenderListDescription, tenderListTitle } from "@/lib/seo";
 
 export const revalidate = 60;
@@ -20,10 +20,109 @@ const REGION_OPTIONS = [
   "서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종", "경기", "강원",
   "충북", "충남", "전북", "전남", "경북", "경남", "제주",
 ];
+const TENDERS_LIST_LIMIT = 20;
+const TENDER_SELECT =
+  "id, bid_ntce_no, bid_ntce_ord, bid_ntce_nm, ntce_instt_nm, bsns_dstr_nm, base_amt, bid_ntce_dt, bid_clse_dt, categories, primary_industry_code, region_sido_list, tender_industries(industry_code)";
+
+type IndustryRow = { code: string; name: string };
 
 type PageProps = {
-  searchParams: Promise<{ industry?: string; region?: string; gugun?: string; sort?: string }>;
+  searchParams: Promise<{
+    industry?: string;
+    region?: string;
+    gugun?: string;
+    sort?: string;
+    closed?: string;
+  }>;
 };
+
+function mapTenders(rows: unknown[]): TenderBidCardT[] {
+  return rows.map((t) => {
+    const row = t as Record<string, unknown> & { tender_industries?: { industry_code: string }[] };
+    const { tender_industries, ...rest } = row;
+    return { ...rest, tender_industries: tender_industries ?? [] } as TenderBidCardT;
+  });
+}
+
+async function loadIndustries(): Promise<IndustryRow[]> {
+  const supabase = createClient();
+  const { data } = await supabase
+    .from("industries")
+    .select("code, name")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true })
+    .order("code", { ascending: true });
+  return (data ?? []) as IndustryRow[];
+}
+
+const listIndustriesCached = unstable_cache(loadIndustries, ["tender-industries"], {
+  revalidate: 3600,
+  tags: ["tender-industries"],
+});
+
+async function loadTenderRows(opts: {
+  industryCodes: string[];
+  region: string | null;
+  gugun: string | null;
+  sort: (typeof SORT_OPTIONS)[number];
+  closedOnly: boolean;
+}): Promise<TenderBidCardT[]> {
+  const supabase = createClient();
+  let tenderIds: string[] | null = null;
+  if (opts.industryCodes.length > 0) {
+    const { data: idRows } = await supabase
+      .from("tender_industries")
+      .select("tender_id")
+      .in("industry_code", opts.industryCodes);
+    tenderIds = [...new Set((idRows ?? []).map((r) => r.tender_id))];
+    if (tenderIds.length === 0) return [];
+  }
+
+  const nowIso = new Date().toISOString();
+  let q = supabase.from("tenders").select(TENDER_SELECT);
+  if (tenderIds != null && tenderIds.length > 0) q = q.in("id", tenderIds);
+  if (opts.region) {
+    q = q.contains("region_sido_list", [opts.region]);
+    if (opts.gugun) q = q.ilike("bsns_dstr_nm", `%${opts.gugun}%`);
+  }
+  q = opts.closedOnly ? q.lt("bid_clse_dt", nowIso) : q.gte("bid_clse_dt", nowIso);
+  const orderKey =
+    opts.sort === "posted" ? "bid_ntce_dt" : opts.sort === "deadline" ? "bid_clse_dt" : "base_amt";
+  const orderAsc = opts.sort === "amount-low";
+  const { data } = await q
+    .order(orderKey, { ascending: orderAsc, nullsFirst: false })
+    .limit(TENDERS_LIST_LIMIT);
+  return mapTenders(Array.isArray(data) ? data : []);
+}
+
+async function loadDefaultOpenTenders(): Promise<TenderBidCardT[]> {
+  return loadTenderRows({
+    industryCodes: [],
+    region: null,
+    gugun: null,
+    sort: "posted",
+    closedOnly: false,
+  });
+}
+
+const listDefaultOpenTendersCached = unstable_cache(
+  loadDefaultOpenTenders,
+  ["tenders-open-default"],
+  { revalidate: 60, tags: ["tenders-list"] },
+);
+
+async function loadTotalOpenCount(): Promise<number> {
+  try {
+    return await countOpenTenders(createClient(), {});
+  } catch {
+    return 0;
+  }
+}
+
+const countOpenTendersCached = unstable_cache(loadTotalOpenCount, ["tenders-open-count"], {
+  revalidate: 60,
+  tags: ["tenders-list"],
+});
 
 export default async function TendersPage({ searchParams }: PageProps) {
   const params = await searchParams;
@@ -39,89 +138,18 @@ export default async function TendersPage({ searchParams }: PageProps) {
   const sort = SORT_OPTIONS.includes((params.sort ?? "posted") as (typeof SORT_OPTIONS)[number])
     ? (params.sort as (typeof SORT_OPTIONS)[number])
     : "posted";
+  const closedOnly = params.closed === "1";
+  const isDefaultList =
+    industryCodes.length === 0 && !region && !gugun && sort === "posted" && !closedOnly;
 
-  const supabase = createClient();
-
-  let tenderIds: string[] | null = null;
-  if (industryCodes.length > 0) {
-    const { data: idRows } = await supabase
-      .from("tender_industries")
-      .select("tender_id")
-      .in("industry_code", industryCodes);
-    tenderIds = [...new Set((idRows ?? []).map((r) => r.tender_id))];
-    if (tenderIds.length === 0) {
-      tenderIds = [];
-    }
-  }
-
-  const industriesRes = await supabase
-    .from("industries")
-    .select("code, name")
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true })
-    .order("code", { ascending: true });
-
-  let tendersRes: { data: unknown[] | null };
-  if (tenderIds !== null && tenderIds.length === 0) {
-    tendersRes = { data: [] };
-  } else {
-    let q = supabase
-      .from("tenders")
-      .select(
-        "id, bid_ntce_no, bid_ntce_ord, bid_ntce_nm, ntce_instt_nm, bsns_dstr_nm, base_amt, bid_ntce_dt, bid_clse_dt, categories, primary_industry_code, region_sido_list, tender_industries(industry_code)"
-      );
-    if (tenderIds != null && tenderIds.length > 0) q = q.in("id", tenderIds);
-    if (region) {
-      q = q.contains("region_sido_list", [region]);
-      if (gugun) q = q.ilike("bsns_dstr_nm", `%${gugun}%`);
-    }
-    const orderKey = sort === "posted" ? "bid_ntce_dt" : sort === "deadline" ? "bid_clse_dt" : "base_amt";
-    const orderAsc = sort === "amount-low";
-    const TENDERS_LIST_LIMIT = 50;
-    tendersRes = await q.order(orderKey, { ascending: orderAsc, nullsFirst: false }).limit(TENDERS_LIST_LIMIT);
-  }
-
-  const industries = industriesRes.data ?? [];
-  const tendersRaw = Array.isArray(tendersRes.data) ? tendersRes.data : [];
-  const tenders: TenderBidCardT[] = tendersRaw.map((t) => {
-    const row = t as Record<string, unknown> & { tender_industries?: { industry_code: string }[] };
-    const { tender_industries, ...rest } = row;
-    return { ...rest, tender_industries: tender_industries ?? [] } as TenderBidCardT;
-  });
-
-  const [industryListAd, authSupabase] = await Promise.all([
+  const [industries, tenders, industryListAd, totalOpenCount] = await Promise.all([
+    listIndustriesCached(),
+    isDefaultList
+      ? listDefaultOpenTendersCached()
+      : loadTenderRows({ industryCodes, region, gugun, sort, closedOnly }),
     getActiveTendersIndustryListAd(),
-    createServerSupabase(),
+    countOpenTendersCached(),
   ]);
-  const { data: { user } } = await authSupabase.auth.getUser();
-
-  let savedFocus: UserTenderFocusRow | null = null;
-  if (user) {
-    const { data: focusRow } = await authSupabase
-      .from("user_tender_focus")
-      .select("user_id, region_sido, region_gugun, industry_codes, updated_at")
-      .eq("user_id", user.id)
-      .maybeSingle();
-    if (focusRow && typeof focusRow === "object") {
-      savedFocus = focusRow as UserTenderFocusRow;
-    }
-  }
-
-  let totalOpenCount = 0;
-  let myFocusOpenCount: number | null = null;
-  try {
-    totalOpenCount = await countOpenTenders(supabase, {});
-    if (user && savedFocus) {
-      myFocusOpenCount = await countOpenTenders(supabase, {
-        industryCodes: savedFocus.industry_codes ?? [],
-        regionSido: savedFocus.region_sido,
-        regionGugun: savedFocus.region_gugun,
-      });
-    }
-  } catch {
-    totalOpenCount = 0;
-    myFocusOpenCount = user && savedFocus ? 0 : null;
-  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50/30">
@@ -148,11 +176,12 @@ export default async function TendersPage({ searchParams }: PageProps) {
             initialRegion={region ?? "전체 지역"}
             initialGugun={gugun ?? ""}
             initialSort={sort}
+            initialClosedOnly={closedOnly}
             industryListAd={industryListAd}
-            isLoggedIn={!!user}
-            savedFocus={savedFocus}
+            isLoggedIn={false}
+            savedFocus={null}
             totalOpenCount={totalOpenCount}
-            myFocusOpenCount={myFocusOpenCount}
+            myFocusOpenCount={null}
           />
         </Suspense>
       </div>

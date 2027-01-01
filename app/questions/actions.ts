@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { QUESTIONS_LIST_CACHE_TAG } from "@/lib/questions/queries";
 import { after } from "next/server";
 import { getContaminantById, getMaterialById } from "@/lib/knowledge-hub/cleaning-knowledge/get-knowledge";
 import { getMergedProductById } from "@/lib/knowledge-hub/product-catalog";
@@ -193,6 +194,7 @@ export async function createQuestionAction(input: {
   }
 
   revalidatePath(questionPath(questionId, slug));
+  revalidateTag(QUESTIONS_LIST_CACHE_TAG, { expire: 0 });
   revalidatePath("/questions");
   // 목록 외 무효화는 응답 이후 (체감 지연 감소)
   const productIds = entities.entities
@@ -315,6 +317,7 @@ export async function createAnswerAction(input: {
 
   const path = questionPath(questionId, String(q.slug));
   revalidatePath(path);
+  revalidateTag(QUESTIONS_LIST_CACHE_TAG, { expire: 0 });
   revalidatePath("/questions");
   after(() => {
     revalidatePath("/mypage");

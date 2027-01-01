@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { QUESTIONS_LIST_CACHE_TAG } from "@/lib/questions/queries";
 import {
   getContaminantById,
   getMaterialById,
@@ -53,6 +54,7 @@ export async function adminDeleteQuestionAction(
 
   if (error) return { ok: false, error: error.message };
 
+  revalidateTag(QUESTIONS_LIST_CACHE_TAG, { expire: 0 });
   revalidatePath("/questions");
   revalidatePath(questionPath(Number(q.id), String(q.slug)));
   revalidatePath("/admin/questions");
@@ -133,6 +135,7 @@ export async function adminSuspendQuestionsUserAction(
       .is("deleted_at", null);
   }
 
+  revalidateTag(QUESTIONS_LIST_CACHE_TAG, { expire: 0 });
   revalidatePath("/questions");
   revalidatePath("/admin/questions");
   revalidatePath("/sitemap.xml");
@@ -234,6 +237,7 @@ export async function adminSetQuestionTagsAction(input: {
 
   const path = questionPath(questionId, String(q.slug));
   revalidatePath(path);
+  revalidateTag(QUESTIONS_LIST_CACHE_TAG, { expire: 0 });
   revalidatePath("/questions");
   revalidatePath("/admin/questions");
   revalidatePath(`/admin/questions/${questionId}`);

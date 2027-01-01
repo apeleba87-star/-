@@ -330,6 +330,22 @@ export async function middleware(req: NextRequest) {
     }
   }
 
+  const hasAuthCookie = req.cookies
+    .getAll()
+    .some((cookie) => cookie.name.startsWith("sb-") && cookie.name.includes("auth"));
+
+  if (!hasAuthCookie) {
+    if (pathname.startsWith("/api/admin")) {
+      return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
+    }
+    if (isDemandAdminOnlyPath(pathname)) {
+      const login = new URL("/login", req.url);
+      login.searchParams.set("next", pathname);
+      return NextResponse.redirect(login);
+    }
+    return NextResponse.next();
+  }
+
   return updateSession(req);
 }
 

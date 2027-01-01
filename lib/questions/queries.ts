@@ -108,7 +108,9 @@ export type ListQuestionsFilter = {
   page?: number;
 };
 
-export async function listPublishedQuestions(
+const QUESTIONS_LIST_CACHE_TAG = "questions-list";
+
+async function loadPublishedQuestions(
   filter: ListQuestionsFilter = {},
 ): Promise<{ items: QuestionListItem[]; total: number }> {
   const page = Math.max(1, filter.page ?? 1);
@@ -171,30 +173,30 @@ export async function listPublishedQuestions(
   const rows = data ?? [];
   const ids = rows.map((r) => Number(r.id));
   const authorIds = rows.map((r) => String(r.author_id));
-  const profiles = await profilesByIds(authorIds);
+
+  const [profiles, linksResult, products] = await Promise.all([
+    profilesByIds(authorIds),
+    ids.length > 0
+      ? supabase
+          .from("question_entity_links")
+          .select("question_id, entity_id, is_primary")
+          .eq("entity_type", "product")
+          .in("question_id", ids)
+      : Promise.resolve({ data: [] as { question_id: number; entity_id: string; is_primary: boolean }[] }),
+    import("@/lib/knowledge-hub/product-catalog").then((m) => m.listMergedProducts()),
+  ]);
 
   const primaryProduct = new Map<number, string>();
-  if (ids.length > 0) {
-    const { data: links } = await supabase
-      .from("question_entity_links")
-      .select("question_id, entity_id, is_primary")
-      .eq("entity_type", "product")
-      .in("question_id", ids);
-    for (const link of links ?? []) {
-      const qid = Number(link.question_id);
-      if (link.is_primary || !primaryProduct.has(qid)) {
-        primaryProduct.set(qid, String(link.entity_id));
-      }
+  for (const link of linksResult.data ?? []) {
+    const qid = Number(link.question_id);
+    if (link.is_primary || !primaryProduct.has(qid)) {
+      primaryProduct.set(qid, String(link.entity_id));
     }
   }
 
   const productIds = [...new Set(primaryProduct.values())];
   const productNames = new Map<string, string>();
   if (productIds.length > 0) {
-    const { listMergedProducts } = await import(
-      "@/lib/knowledge-hub/product-catalog"
-    );
-    const products = await listMergedProducts();
     for (const p of products) {
       if (productIds.includes(p.id)) productNames.set(p.id, p.name);
     }
@@ -221,6 +223,26 @@ export async function listPublishedQuestions(
 
   return { items, total: count ?? items.length };
 }
+
+export function listPublishedQuestions(
+  filter: ListQuestionsFilter = {},
+): Promise<{ items: QuestionListItem[]; total: number }> {
+  const page = Math.max(1, filter.page ?? 1);
+  return unstable_cache(
+    () => loadPublishedQuestions({ ...filter, page }),
+    [
+      "questions-list",
+      filter.productId ?? "",
+      filter.contaminantId ?? "",
+      filter.materialId ?? "",
+      filter.placeId ?? "",
+      String(page),
+    ],
+    { revalidate: 60, tags: [QUESTIONS_LIST_CACHE_TAG] },
+  )();
+}
+
+export { QUESTIONS_LIST_CACHE_TAG };
 
 async function loadQuestionsForProduct(
   productId: string,

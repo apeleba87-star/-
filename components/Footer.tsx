@@ -30,7 +30,12 @@ function FooterLinkRow({ links }: { links: FooterLink[] }) {
   return (
     <nav className="flex flex-wrap gap-x-4 gap-y-0 sm:gap-x-6 sm:gap-y-1" aria-label="푸터 링크">
       {links.map((link) => (
-        <Link key={link.href} href={link.href} className={FOOTER_LINK_CLASS}>
+        <Link
+          key={link.href}
+          href={link.href}
+          prefetch={link.href !== "/blog" && link.href !== "/questions"}
+          className={FOOTER_LINK_CLASS}
+        >
           {link.label}
         </Link>
       ))}
@@ -71,7 +76,12 @@ export default function Footer() {
             <div className="mt-2 space-y-2">
               <div className="grid grid-cols-2 gap-x-3 gap-y-0.5">
                 {PRIMARY_LINKS.map((link) => (
-                  <Link key={link.href} href={link.href} className={FOOTER_LINK_CLASS}>
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    prefetch={link.href !== "/blog" && link.href !== "/questions"}
+                    className={FOOTER_LINK_CLASS}
+                  >
                     {link.label}
                   </Link>
                 ))}

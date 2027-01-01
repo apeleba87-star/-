@@ -70,29 +70,27 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 export default async function QuestionsListPage({ searchParams }: Props) {
   const sp = await searchParams;
   const requested = parseReportListPage(sp.page);
-
-  const first = await listPublishedQuestions({
+  const filter = {
     productId: sp.product,
     contaminantId: sp.contaminant,
     materialId: sp.material,
     placeId: sp.place,
-    page: 1,
-  });
+  };
 
+  const firstPass = await listPublishedQuestions({
+    ...filter,
+    page: requested,
+  });
   const page = clampReportListPage(
     requested,
-    first.total,
+    firstPass.total,
     QUESTIONS_LIST_PAGE_SIZE,
   );
-
   const { items, total } =
-    page === 1
-      ? first
+    page === requested
+      ? firstPass
       : await listPublishedQuestions({
-          productId: sp.product,
-          contaminantId: sp.contaminant,
-          materialId: sp.material,
-          placeId: sp.place,
+          ...filter,
           page,
         });
 

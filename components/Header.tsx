@@ -89,7 +89,7 @@ function NavTextLink({
     <Link
       href={item.href}
       className="inline-flex shrink-0 cursor-pointer items-center"
-      prefetch={true}
+      prefetch={shouldPrefetchNav(item.href)}
     >
       <motion.span
         className={navItemClass(isActive)}
@@ -101,6 +101,11 @@ function NavTextLink({
       </motion.span>
     </Link>
   );
+}
+
+function shouldPrefetchNav(href: string): boolean {
+  const pathOnly = href.split("?")[0];
+  return pathOnly !== "/blog" && pathOnly !== "/questions" && pathOnly !== "/tenders";
 }
 
 function navLinkActive(
@@ -274,7 +279,9 @@ export default function Header() {
       } else if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
         void fetchProfileRole();
       }
-      router.refresh();
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
+        router.refresh();
+      }
     });
     return () => subscription.unsubscribe();
   }, [router, fetchProfileRole]);
@@ -446,7 +453,7 @@ export default function Header() {
                                     <Link
                                       key={key}
                                       href={sub.href}
-                                      prefetch={true}
+                                      prefetch={shouldPrefetchNav(sub.href)}
                                       role="menuitem"
                                       className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ${
                                         subActive
@@ -493,7 +500,7 @@ export default function Header() {
                               <Link
                                 key={key}
                                 href={sub.href}
-                                prefetch={true}
+                                prefetch={shouldPrefetchNav(sub.href)}
                                 role="menuitem"
                                 className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ${
                                   subActive
@@ -660,7 +667,7 @@ export default function Header() {
                     <Link
                       key={`${item.href}-${idx}`}
                       href={item.href}
-                      prefetch={true}
+                      prefetch={shouldPrefetchNav(item.href)}
                       className={`flex min-h-[48px] items-center gap-3 rounded-xl py-3 touch-manipulation ${padClass} ${
                         isActive
                           ? "bg-[#f2f4f6] text-[#191f28]"
