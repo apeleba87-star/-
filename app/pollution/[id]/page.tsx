@@ -18,6 +18,9 @@ import {
 import { listPublishedQuestions } from "@/lib/questions/queries";
 import { questionNewPath, questionPath } from "@/lib/questions/constants";
 import { buildPageMetadata } from "@/lib/seo";
+import { CompareLinks } from "@/components/compare/CompareParts";
+import { availableComparisons } from "@/lib/compare/load";
+import { comparisonsForContaminant } from "@/lib/compare/seo";
 
 export const revalidate = 86400;
 
@@ -76,6 +79,7 @@ export default async function PollutionDetailPage({ params }: Props) {
     .slice(0, 6);
 
   const questionItems = questionsResult.items.slice(0, 3);
+  const comparisons = comparisonsForContaminant(availableComparisons(mergedProducts), id);
 
   return (
     <main className="min-h-screen bg-[#f2f4f6]">
@@ -215,6 +219,12 @@ export default async function PollutionDetailPage({ params }: Props) {
             hideChrome
           />
         </div>
+        {comparisons.length ? (
+          <section className="mt-8">
+            <h2 className="mb-3 text-[18px] font-extrabold text-[#191f28]">관련 제품 비교</h2>
+            <CompareLinks items={comparisons} />
+          </section>
+        ) : null}
       </div>
     </main>
   );

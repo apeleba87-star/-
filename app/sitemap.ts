@@ -1,6 +1,7 @@
 import { getBaseUrl } from "@/lib/seo";
 import { availableComparisons } from "@/lib/compare/load";
 import { COMPARE_CHECKED_AT } from "@/lib/compare/data";
+import { compareImages } from "@/lib/compare/seo";
 import { ALL_CATALOG_PATHS, CATALOG_TOPICS, HUB_CATEGORIES } from "@/lib/knowledge-hub/catalog";
 import {
   listCases,
@@ -129,12 +130,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const comparisons = availableComparisons(products);
   if (comparisons.length) {
-    for (const path of ["/compare", ...comparisons.map((c) => `/compare/${c.slug}`)]) {
-      pushUnique(byUrl, `${base}${path}`, {
-        lastModified: new Date(COMPARE_CHECKED_AT),
-        changeFrequency: "weekly",
-        priority: 0.8,
-      });
+    const row = { lastModified: new Date(COMPARE_CHECKED_AT), changeFrequency: "weekly" as const, priority: 0.8 };
+    pushUnique(byUrl, `${base}/compare`, row);
+    for (const c of comparisons) {
+      const images = compareImages(c);
+      pushUnique(byUrl, `${base}/compare/${c.slug}`, images.length ? { ...row, images } : row);
     }
   }
 

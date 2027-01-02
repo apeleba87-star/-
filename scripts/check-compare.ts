@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { comparisonsForBlog } from "../lib/compare/seo";
 import { COMPARE_IMAGES, makerImage, pickCoupangMatch } from "../lib/compare/images";
 import { costForMl, costPerDilutedLiter, parseTotalVolumeMl, pickComparePrice } from "../lib/compare/cost";
 import { COMPARISONS, COMPARE_BRIEF, COMPARE_PRODUCTS } from "../lib/compare/data";
@@ -37,4 +38,7 @@ for (const id of Object.keys(COMPARE_PRODUCTS)) {
 const cp = (productName: string) => ({ productName, productImage: "https://x" });
 assert.equal(pickCoupangMatch("pungklin-drain-cleaner", [cp("펑크린 울트라겔")]), null);
 assert.ok(pickCoupangMatch("3m-pic10", [cp("3M 스티커 클리너 PIC-10")]));
+const forBlog = (title: string) => comparisonsForBlog(COMPARISONS, { slug: "x", title }).map((c) => c.slug);
+assert.deepEqual(forBlog("드럼세탁기 곰팡이 제거"), ["washer-cleaner"]);
+assert.deepEqual(forBlog("벽지 곰팡이 원인"), []);
 console.log("compare ok");

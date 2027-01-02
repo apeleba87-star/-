@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CompareLinks } from "@/components/compare/CompareParts";
 import { availableComparisons } from "@/lib/compare/load";
+import { comparisonsForBlog } from "@/lib/compare/seo";
 import { notFound } from "next/navigation";
 import EduBlogArticleView from "@/components/edu-blog/EduBlogArticleView";
 import {
@@ -88,9 +89,7 @@ export default async function BlogPostPage({ params }: Props) {
     purchasable: candidates,
   });
   const products = continued.products;
-  const comparisons = /섞으면|응급실/.test(post.title)
-    ? []
-    : availableComparisons(allProducts).filter((c) => c.blogSlugs.includes(post.slug));
+  const comparisons = comparisonsForBlog(availableComparisons(allProducts), post);
   const canonicalSlug = resolveEduBlogCanonicalSlug(post.slug);
   const jsonLd = buildEduBlogJsonLd({
     title: post.title,

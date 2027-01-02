@@ -6,10 +6,14 @@ import { COUPANG_PARTNERS_DISCLOSURE } from "@/lib/affiliate/coupang-disclosure"
 import { costForMl, formatKrw } from "@/lib/compare/cost";
 import { COMPARISONS, COMPARE_BRIEF, COMPARE_CHECKED_AT } from "@/lib/compare/data";
 import { listComparisons, loadComparison, type CompareItem } from "@/lib/compare/load";
+import { absoluteUrl, compareImages, compareMetadata, jsonLdHtml } from "@/lib/compare/seo";
+import { eduBlogPath } from "@/lib/edu-blog/constants";
+import { resolveEduBlogCanonicalSlug } from "@/lib/edu-blog/duplicate-canonical";
 import { listPublishedEduBlogPosts } from "@/lib/edu-blog/queries";
-import { buildPageMetadata, getBaseUrl } from "@/lib/seo";
+import { getBaseUrl } from "@/lib/seo";
 
 export const revalidate = 3600;
+export const dynamicParams = false;
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -21,7 +25,7 @@ export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
   const c = COMPARISONS.find((x) => x.slug === slug);
   if (!c) return { title: "세정제 비교" };
-  return buildPageMetadata({ title: c.title, description: c.description, path: `/compare/${c.slug}` });
+  return compareMetadata({ title: c.title, description: c.description, path: `/compare/${c.slug}`, image: compareImages(c)[0], article: true });
 }
 
 const SELLER: Record<string, string> = { coupang: "쿠팡", smartstore: "스마트스토어" };
@@ -42,7 +46,7 @@ function KeyTable({ caption, items, rows, photos }: { caption: string; items: Co
           {items.map((i) => (
             <th key={i.id} role="columnheader" scope="col" className="text-left text-[17px] font-bold">
               <Link href={`/products/${i.id}`} className="hover:underline">
-                {photos ? <ProductPhoto src={i.imageUrl} size={140} className="mb-2.5" eager /> : null}
+                {photos ? <ProductPhoto src={i.imageUrl} size={140} className="mb-2.5" eager alt={i.name} /> : null}
                 {i.short}
               </Link>
             </th>
@@ -129,6 +133,11 @@ export default async function ComparePage({ params }: Props) {
   if (!c) notFound();
 
   const brief = COMPARE_BRIEF[c.slug];
+  const subtitle = c.title.includes(": ")
+    ? c.title.split(": ")[1]
+    : c.slug === "yuhanrox-vs-homestar-mold"
+      ? "유한락스 곰팡이제거제와 홈스타 뿌리는 곰팡이 싹 차이"
+      : "3M 프리미엄 스티커 크리너와 오공 스티커제거제 차이";
   const source = `${c.kind === "vs" ? "vs" : "compare"}_${c.slug}`;
   const hasPrice = c.items.some((i) => i.price);
   const toRow = (r: { key: string; label: string }): Row => ({ label: r.label, cell: (i) => i.facts[r.key] ?? UNKNOWN });
@@ -176,6 +185,7 @@ export default async function ComparePage({ params }: Props) {
 
   const base = getBaseUrl();
   const url = `${base}/compare/${c.slug}`;
+  const images = c.items.flatMap((i) => (i.imageUrl ? [absoluteUrl(i.imageUrl)] : []));
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -184,12 +194,13 @@ export default async function ComparePage({ params }: Props) {
         headline: c.title,
         description: c.description,
         abstract: c.answer,
+        ...(images.length ? { image: images } : {}),
         inLanguage: "ko-KR",
         datePublished: COMPARE_CHECKED_AT,
         dateModified: COMPARE_CHECKED_AT,
         mainEntityOfPage: url,
         author: { "@type": "Organization", name: "클린아이덱스", url: base },
-        publisher: { "@type": "Organization", name: "클린아이덱스", url: base },
+        publisher: { "@type": "Organization", name: "클린아이덱스", url: base, logo: { "@type": "ImageObject", url: `${base}/brand/cleanidex-icon-192.png` } },
         citation: c.items.flatMap((i) => i.sources.map((s) => s.url)),
       },
       {
@@ -197,6 +208,10 @@ export default async function ComparePage({ params }: Props) {
         name: c.shortTitle,
         itemListOrder: "https://schema.org/ItemListUnordered",
         itemListElement: c.items.map((i, n) => ({ "@type": "ListItem", position: n + 1, name: i.name, url: `${base}/products/${i.id}` })),
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: c.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
       },
       {
         "@type": "BreadcrumbList",
@@ -232,13 +247,16 @@ export default async function ComparePage({ params }: Props) {
 
   return (
     <div className="min-h-screen bg-white text-[#111] break-keep">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(jsonLd)} />
       <article className="mx-auto max-w-2xl px-5 pb-14 pt-3 sm:pt-8">
         <nav aria-label="현재 위치">
           <Link href="/compare" className="inline-flex min-h-[44px] items-center text-[15px] text-[#555c66] hover:underline">‹ 세정제 비교</Link>
         </nav>
         <header className="mb-6">
-          <h1 className="text-[26px] font-bold leading-tight tracking-tight sm:text-[30px]">{c.shortTitle}</h1>
+          <h1 className="text-[26px] font-bold leading-tight tracking-tight sm:text-[30px]">
+            {c.shortTitle}
+            {subtitle ? <span className="mt-1.5 block text-[15px] font-medium tracking-normal text-[#555c66]">{subtitle}</span> : null}
+          </h1>
           <p className="mt-2.5 text-[18px] font-medium leading-normal text-[#222]">{brief.lead}</p>
           {c.items.some((i) => i.coupang) ? <p className="mt-2 text-[13px] text-[#555c66]">{COUPANG_PARTNERS_DISCLOSURE}</p> : null}
         </header>
@@ -273,7 +291,7 @@ export default async function ComparePage({ params }: Props) {
                     key={i.id}
                     title={
                       <span className="flex items-center gap-3.5 py-1">
-                      {photos ? <ProductPhoto src={i.imageUrl} size={84} eager /> : null}
+                      {photos ? <ProductPhoto src={i.imageUrl} size={84} eager alt={i.name} /> : null}
                       <span className="block min-w-0">
                         <span className="block text-[15px] font-bold text-[#0b57d0]">{pickOf(i.id)?.when}</span>
                         <span className="mt-1 block text-[20px] font-bold leading-snug">{i.short}</span>
@@ -380,7 +398,7 @@ export default async function ComparePage({ params }: Props) {
             <ul className="divide-y divide-[#d9dce0] border-b border-[#d9dce0]">
               {blogs.map((b) => (
                 <li key={b.slug}>
-                  <Link href={`/blog/${b.slug}`} className="block py-3.5 text-[16px] hover:underline">{b.title}</Link>
+                  <Link href={eduBlogPath(resolveEduBlogCanonicalSlug(b.slug))} className="block py-3.5 text-[16px] hover:underline">{b.title}</Link>
                 </li>
               ))}
             </ul>

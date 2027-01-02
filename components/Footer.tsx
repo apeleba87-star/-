@@ -12,6 +12,7 @@ const FOOTER_LINK_CLASS =
 /** 공개 얼굴과 동일한 축 — 허브·전용관 제외 */
 const PRIMARY_LINKS: FooterLink[] = [
   { href: "/products", label: "제품" },
+  { href: "/compare", label: "세정제 비교" },
   { href: "/equipment", label: "장비" },
   { href: "/pollution", label: "오염" },
   { href: "/blog", label: "블로그" },

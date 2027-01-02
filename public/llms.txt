@@ -9,6 +9,12 @@
 - [청소지식](https://www.cleanidex.co.kr/blog): 원인·제거·예방 글
 - [제품](https://www.cleanidex.co.kr/products): 현장용 세정제 사용법
 - [세정제 비교](https://www.cleanidex.co.kr/compare): 제조사·초록누리 자료로 본 제품별 성분·사용량·주의사항
+  - [배수구 세정제 비교](https://www.cleanidex.co.kr/compare/drain-cleaner)
+  - [곰팡이 제거제 비교](https://www.cleanidex.co.kr/compare/mold-remover)
+  - [세탁조 클리너 비교](https://www.cleanidex.co.kr/compare/washer-cleaner)
+  - [펑크린 vs 매직펑펑](https://www.cleanidex.co.kr/compare/pungklin-vs-magic-pungpung)
+  - [유한락스 vs 홈스타 곰팡이 제거제](https://www.cleanidex.co.kr/compare/yuhanrox-vs-homestar-mold)
+  - [3M PIC10 vs 오공 스티커제거제](https://www.cleanidex.co.kr/compare/3m-pic10-vs-okong-sticker)
 - [오염](https://www.cleanidex.co.kr/pollution): 오염별 제품·장비
 - [검색어 가이드](https://www.cleanidex.co.kr/solutions): 장소·부위·오염 사용법
 - [질문](https://www.cleanidex.co.kr/questions): 현장 질문과 답
