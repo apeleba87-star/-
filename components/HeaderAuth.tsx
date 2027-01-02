@@ -35,7 +35,7 @@ export default function HeaderAuth({
   if (label !== null) {
     const display = label.trim() || "마이페이지";
     return (
-      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500 md:flex-nowrap">
+      <span className="ph-no-capture flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500 md:flex-nowrap">
         <Link
           href="/mypage"
           className="max-w-[140px] truncate whitespace-nowrap font-medium text-slate-700 hover:text-teal-800 md:max-w-[min(14rem,22vw)]"

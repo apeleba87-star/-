@@ -4,6 +4,7 @@
  */
 
 import { BUY_SOURCE_COOKIE, BUY_SOURCE_PAGE_COOKIE } from "@/lib/affiliate/click-filter";
+import { isAnalyticsOptedOut } from "@/lib/analytics/consent";
 
 const SESSION_KEY = "ad_session_id";
 const VISITOR_KEY = "ad_visitor_id";
@@ -27,7 +28,7 @@ function writeCookie(name: string, value: string, maxAgeSec: number): void {
 }
 
 export function getOrCreateSessionId(): string {
-  if (typeof window === "undefined") return "";
+  if (typeof window === "undefined" || isAnalyticsOptedOut()) return "";
   let id =
     sessionStorage.getItem(SESSION_KEY) ||
     readCookie(SESSION_KEY) ||
@@ -39,7 +40,7 @@ export function getOrCreateSessionId(): string {
 }
 
 export function getOrCreateVisitorId(): string {
-  if (typeof window === "undefined") return "";
+  if (typeof window === "undefined" || isAnalyticsOptedOut()) return "";
   let id =
     localStorage.getItem(VISITOR_KEY) ||
     readCookie(VISITOR_KEY) ||

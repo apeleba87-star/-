@@ -12,6 +12,12 @@ function supabaseStorageHostname(): string {
 }
 
 const nextConfig: NextConfig = {
+  env: {
+    // 브라우저에 공개되는 쓰기 전용 프로젝트 토큰. 운영 배포에서만 켠다.
+    NEXT_PUBLIC_POSTHOG_KEY:
+      process.env.NEXT_PUBLIC_POSTHOG_KEY ??
+      (process.env.VERCEL_ENV === "production" ? "phc_srP35XbJWFscgTxFZFu62uVK4HzkKwnARTPEbBWVzTJQ" : ""),
+  },
   async headers() {
     return [
       {

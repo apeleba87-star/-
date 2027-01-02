@@ -25,6 +25,7 @@ const LEGAL_LINKS: FooterLink[] = [
   { href: "/login", label: "로그인" },
   { href: "/terms", label: "이용약관" },
   { href: "/privacy", label: "개인정보 처리방침" },
+  { href: "/privacy#analytics", label: "이용 분석 설정" },
 ];
 
 function FooterLinkRow({ links }: { links: FooterLink[] }) {

@@ -5,6 +5,11 @@ import "./globals.css";
 import SiteShell from "@/components/layout/SiteShell";
 import SiteBrandingScripts from "@/components/layout/SiteBrandingScripts";
 import NaverAnalyticsRouteHits from "@/components/analytics/NaverAnalyticsRouteHits";
+import PostHogTracker from "@/components/analytics/PostHogTracker";
+import { ANALYTICS_OPT_OUT_KEY, GA_MEASUREMENT_ID } from "@/lib/analytics/consent";
+import { POSTHOG_ENABLED } from "@/lib/analytics/posthog-config";
+
+const OPT_OUT_CHECK = `var cxOptOut=false;try{cxOptOut=localStorage.getItem("${ANALYTICS_OPT_OUT_KEY}")==="1";}catch(e){}`;
 import RadarAdPlacementPreviewBoot from "@/components/advertise/RadarAdPlacementPreviewBoot";
 import SupabaseSessionRefresh from "@/components/auth/SupabaseSessionRefresh";
 import { getBaseUrl, defaultTitle, defaultDescription, SITE_NAME, seoKeywords } from "@/lib/seo";
@@ -98,28 +103,32 @@ export default function RootLayout({
       <body
         className={`${notoSansKr.className} ${siteDisplay.variable} flex min-h-screen min-w-0 flex-col antialiased`}
       >
-        <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-JXV9GMLMEZ"
-          strategy="afterInteractive"
-        />
         <Script id="gtag-init" strategy="afterInteractive">
-          {`window.dataLayer = window.dataLayer || [];
+          {`${OPT_OUT_CHECK}
+window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
+if(cxOptOut){window["ga-disable-${GA_MEASUREMENT_ID}"]=true;}else{
 gtag('js', new Date());
-gtag('config', 'G-JXV9GMLMEZ');`}
+gtag('config', '${GA_MEASUREMENT_ID}');
+(function(){var s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}";document.head.appendChild(s);})();
+}`}
         </Script>
         {/* Naver Analytics */}
         <Script id="naver-analytics" strategy="afterInteractive">
-          {`if(!window.wcs_add) window.wcs_add = {};
+          {`${OPT_OUT_CHECK}
+if(!cxOptOut){
+if(!window.wcs_add) window.wcs_add = {};
 window.wcs_add["wa"] = "1b37d6dbad0a760";
 (function(){
   var s = document.createElement("script");
   s.src = "https://wcs.pstatic.net/wcslog.js";
   s.onload = function(){ if(window.wcs) window.wcs_do(); };
   document.head.appendChild(s);
-})();`}
+})();
+}`}
         </Script>
         <NaverAnalyticsRouteHits />
+        {POSTHOG_ENABLED ? <PostHogTracker /> : null}
         <SiteBrandingScripts />
         <SupabaseSessionRefresh />
         <RadarAdPlacementPreviewBoot />

@@ -2,6 +2,8 @@
  * GA4 커스텀 이벤트 (브라우저). Measurement ID는 layout에 이미 설정됨.
  */
 
+import { isAnalyticsOptedOut } from "@/lib/analytics/consent";
+import { capturePostHog } from "@/lib/analytics/posthog-client";
 import { rememberBuySource } from "@/lib/analytics/visitor-ids";
 
 type GtagFn = (...args: unknown[]) => void;
@@ -16,8 +18,8 @@ export function trackGaEvent(
   eventName: string,
   params?: Record<string, string | number | boolean | undefined | null>,
 ): void {
+  if (typeof window === "undefined" || isAnalyticsOptedOut()) return;
   const fn = gtag();
-  if (!fn) return;
   const clean: Record<string, string | number | boolean> = {};
   if (params) {
     for (const [k, v] of Object.entries(params)) {
@@ -25,6 +27,8 @@ export function trackGaEvent(
       clean[k] = v;
     }
   }
+  capturePostHog(eventName, clean);
+  if (!fn) return;
   try {
     fn("event", eventName, clean);
   } catch {
