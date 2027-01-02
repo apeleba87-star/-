@@ -2,6 +2,7 @@ User-Agent: *
 Allow: /
 Disallow: /admin/
 Disallow: /api/
+Disallow: /go/
 Disallow: /login
 Disallow: /signup
 Disallow: /mypage/

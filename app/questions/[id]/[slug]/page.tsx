@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import QuestionDetailView from "@/components/questions/QuestionDetailView";
+import {
+  applySalesToProduct,
+  getProductSalesMap,
+  resolveProductPurchase,
+} from "@/lib/knowledge-hub/product-sales";
 import { questionPath } from "@/lib/questions/constants";
 import { getPublishedQuestionById } from "@/lib/questions/queries";
 import { resolveProductCards } from "@/lib/questions/resolve-entities";
@@ -54,7 +59,15 @@ export default async function QuestionDetailPage({ params }: Props) {
     permanentRedirect(questionPath(q.id, q.slug));
   }
 
-  const productCards = await resolveProductCards(q.links);
+  const baseCards = await resolveProductCards(q.links);
+  // 관련도 점수가 없어 원래 순서를 유지한다.
+  const salesMap = baseCards.length ? await getProductSalesMap() : {};
+  const productCards = baseCards.map((card) => {
+    const withSales = applySalesToProduct<
+      typeof card & { salesUrl?: string | null; salesLabel?: string }
+    >(card, salesMap);
+    return resolveProductPurchase(withSales) ? withSales : card;
+  });
 
   const supabase = await createServerSupabase();
   const {

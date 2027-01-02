@@ -1,3 +1,9 @@
+import { preferPurchasableWithinTies } from "@/lib/affiliate/experiments";
+import {
+  applySalesToProduct,
+  resolveProductPurchase,
+  type ProductSalesRow,
+} from "@/lib/knowledge-hub/product-sales";
 import {
   getContaminantById,
   getRecipeBySlug,
@@ -42,6 +48,19 @@ export type {
   SolutionViewContent,
   SolutionViewRecommendation,
 } from "@/lib/knowledge-hub/solutions/view-types";
+
+export type SolutionSalesRecommendation = SolutionViewRecommendation & {
+  salesUrl?: string | null;
+  salesLabel?: string;
+  /** 같은 별점 안에서 정렬한 뒤의 첫 번째 추천 */
+  isTopPick?: boolean;
+};
+
+export type AssembledSolutionWithSales = Omit<AssembledSolution, "content"> & {
+  content: Omit<SolutionViewContent, "recommendations"> & {
+    recommendations: SolutionSalesRecommendation[];
+  };
+};
 
 let cache: SolutionsDb | null = null;
 
@@ -361,5 +380,35 @@ export async function assembleSolution(
       siblings,
       warnings,
     }),
+  };
+}
+
+/** 추천 제품에 판매 링크를 붙이고, 같은 별점 안에서만 구매 가능한 제품을 앞으로. */
+export function attachSolutionSales(
+  data: AssembledSolution,
+  salesMap: Record<string, ProductSalesRow>
+): AssembledSolutionWithSales {
+  const recommendations = data.content.recommendations.map(
+    (r, i): SolutionSalesRecommendation => {
+      const base: SolutionSalesRecommendation = { ...r, isTopPick: i === 0 };
+      if (!r.productId) return base;
+      const sales = applySalesToProduct<{ id: string; salesUrl?: string | null; salesLabel?: string }>(
+        { id: r.productId },
+        salesMap
+      );
+      if (!resolveProductPurchase({ ...sales, name: r.label })) return base;
+      return { ...base, salesUrl: sales.salesUrl, salesLabel: sales.salesLabel };
+    }
+  );
+  return {
+    ...data,
+    content: {
+      ...data.content,
+      recommendations: preferPurchasableWithinTies(
+        recommendations,
+        (r) => r.rating,
+        (r) => Boolean(r.salesUrl)
+      ).map((r, i) => ({ ...r, isTopPick: i === 0 })),
+    },
   };
 }

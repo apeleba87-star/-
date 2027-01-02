@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { Children, isValidElement, type ReactNode } from "react";
 import type { Components } from "react-markdown";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { type Options } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { BookOpen } from "lucide-react";
 import AffiliateDisclosure from "@/components/affiliate/AffiliateDisclosure";
+import { EduBlogPickSlot, EduBlogSupplies, type BlogSupply } from "@/components/edu-blog/EduBlogAffiliate";
+import { splitBodyForPick, type BlogPick } from "@/lib/affiliate/blog-picks";
 import EduBlogNextRelated from "@/components/edu-blog/EduBlogNextRelated";
 import EduBlogContinueLinks from "@/components/edu-blog/EduBlogContinueLinks";
 import EduBlogProducts from "@/components/edu-blog/EduBlogProducts";
@@ -24,6 +26,8 @@ type Props = {
   relatedPosts: EduBlogPost[];
   products: KnowledgeProduct[];
   continueLinks?: BlogContinueLink[];
+  pick?: BlogPick | null;
+  supplies?: BlogSupply[];
   hubHref?: string;
   hubLabel?: string;
   postPath?: (slug: string) => string;
@@ -129,6 +133,9 @@ const markdownComponents: Components = {
   hr: () => <hr className="my-10 clear-both border-slate-200" />,
 };
 
+// "20~50g" 같은 범위 표기가 취소선으로 바뀌지 않게 한다
+const remarkPlugins: Options["remarkPlugins"] = [[remarkGfm, { singleTilde: false }]];
+
 function formatDate(value: string): string {
   return new Date(value).toLocaleDateString("ko-KR", {
     year: "numeric",
@@ -143,13 +150,16 @@ export default function EduBlogArticleView({
   relatedPosts,
   products,
   continueLinks = [],
+  pick = null,
+  supplies = [],
   hubHref = "/blog",
   hubLabel = "청소지식",
   postPath,
   category,
 }: Props) {
   const intent = eduIntentLabel(post.edu_intent);
-  const showAffiliate = hasCoupangPartnersSales(products);
+  const showAffiliate = hasCoupangPartnersSales(products) || !!pick?.coupang || supplies.length > 0;
+  const split = pick && post.body ? splitBodyForPick(post.body) : null;
   const citeOutline = parseEduBlogCiteOutline(post.body, post.excerpt);
 
   return (
@@ -200,18 +210,34 @@ export default function EduBlogArticleView({
         <EduBlogCiteSummary outline={citeOutline} />
       </header>
 
-      <EduBlogProducts products={products} />
+      <EduBlogSupplies items={supplies} />
+      {pick ? <EduBlogPickSlot pick={pick} slot="top" hasMid={!!split} /> : null}
+      {pick ? null : <EduBlogProducts products={products} />}
       <EduBlogContinueLinks links={continueLinks} />
 
       <div className="edu-blog-body mt-2 after:clear-both after:block after:content-['']">
-        {post.body ? (
-          <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+        {split && pick ? (
+          <>
+            <ReactMarkdown remarkPlugins={remarkPlugins} components={markdownComponents}>
+              {split[0]}
+            </ReactMarkdown>
+            <EduBlogPickSlot pick={pick} slot="mid" hasMid />
+            <div className="mt-10">
+              <ReactMarkdown remarkPlugins={remarkPlugins} components={markdownComponents}>
+                {split[1]}
+              </ReactMarkdown>
+            </div>
+          </>
+        ) : post.body ? (
+          <ReactMarkdown remarkPlugins={remarkPlugins} components={markdownComponents}>
             {post.body}
           </ReactMarkdown>
         ) : (
           <p className="mt-6 text-slate-500">본문이 없습니다.</p>
         )}
       </div>
+
+      {pick ? <EduBlogProducts products={products} /> : null}
 
       <EduBlogNextRelated
         nextPost={nextPost}

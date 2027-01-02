@@ -1,4 +1,5 @@
 import { unstable_cache } from "next/cache";
+import { normalizeSalesLabel } from "@/lib/knowledge-hub/product-buy-path";
 import { createClient, createServiceSupabase } from "@/lib/supabase-server";
 
 export type ProductSalesRow = {
@@ -39,7 +40,7 @@ export async function loadProductSalesMapFresh(): Promise<Record<string, Product
       map[row.product_id] = {
         product_id: row.product_id,
         sales_url: row.sales_url,
-        sales_label: row.sales_label ?? null,
+        sales_label: row.sales_label ? normalizeSalesLabel(row.sales_label) : null,
       };
     }
     return map;
@@ -50,7 +51,7 @@ export async function loadProductSalesMapFresh(): Promise<Record<string, Product
 
 /** 제품 ID → 판매 링크 맵 (실패 시 빈 맵 — 더미 URL 생성 안 함) */
 export function getProductSalesMap(): Promise<Record<string, ProductSalesRow>> {
-  return unstable_cache(loadProductSalesMapFresh, ["cleaning-product-sales-map-v2"], {
+  return unstable_cache(loadProductSalesMapFresh, ["cleaning-product-sales-map-v3"], {
     revalidate: PRODUCT_SALES_REVALIDATE_SEC,
     tags: [PRODUCT_SALES_CACHE_TAG],
   })();

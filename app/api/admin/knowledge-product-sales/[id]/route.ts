@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
+import { isExtraSalesSlot } from "@/lib/affiliate/supply-slots";
 import { createServerSupabase } from "@/lib/supabase-server";
 import { PRODUCT_SALES_CACHE_TAG, upsertProductSales } from "@/lib/knowledge-hub/product-sales";
 import { getMergedProductById } from "@/lib/knowledge-hub/product-catalog";
@@ -19,7 +20,7 @@ export async function PATCH(req: Request, ctx: RouteCtx) {
   }
 
   const { id } = await ctx.params;
-  if (!(await getMergedProductById(id))) {
+  if (!isExtraSalesSlot(id) && !(await getMergedProductById(id))) {
     return NextResponse.json({ ok: false, error: "알 수 없는 제품 ID입니다." }, { status: 404 });
   }
 
@@ -32,6 +33,10 @@ export async function PATCH(req: Request, ctx: RouteCtx) {
   revalidatePath("/products");
   revalidatePath("/admin/knowledge-hub");
   revalidatePath("/cleaning");
+  if (isExtraSalesSlot(id)) {
+    revalidatePath("/blog/[slug]", "page");
+    revalidatePath("/equipment/[id]", "page");
+  }
 
   return NextResponse.json({ ok: true });
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AffiliateClickPages from "@/components/admin/AffiliateClickPages";
 import { listProducts } from "@/lib/knowledge-hub/cleaning-knowledge/get-knowledge";
 import { loadProductSalesClickStats } from "@/lib/knowledge-hub/product-sales-clicks";
 
@@ -33,7 +34,7 @@ export default async function AdminProductSalesClicksPage({
   const from =
     first(sp.from) && /^\d{4}-\d{2}-\d{2}$/.test(first(sp.from)!) ? first(sp.from)! : fromDefault;
 
-  const { byProduct, byDay, bySource, total } = await loadProductSalesClickStats({ from, to });
+  const { byProduct, byDay, bySource, byPage, total, excludedBots } = await loadProductSalesClickStats({ from, to });
   const nameById = new Map(listProducts().map((p) => [p.id, p.name]));
 
   const presets = [
@@ -90,7 +91,8 @@ export default async function AdminProductSalesClicksPage({
       </form>
 
       <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
-        <strong className="tabular-nums text-slate-900">{total.toLocaleString()}</strong>회 클릭 · {from} ~ {to}
+        <strong className="tabular-nums text-slate-900">{total.toLocaleString()}</strong>회 클릭 · {from} ~ {to} · 제외한 봇 클릭{" "}
+        <span className="tabular-nums">{excludedBots.toLocaleString()}</span>회
       </div>
 
       <section>
@@ -177,6 +179,8 @@ export default async function AdminProductSalesClicksPage({
           </div>
         )}
       </section>
+
+      <AffiliateClickPages title="클릭 출발 페이지" rows={byPage} />
 
       <section>
         <h2 className="mb-3 text-lg font-semibold text-slate-900">일별</h2>

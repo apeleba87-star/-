@@ -76,6 +76,8 @@ export function resolveBlogContinue(opts: {
   body: string | null;
   storedIds: string[];
   products: KnowledgeProduct[];
+  /** 주제에 맞는 구매 가능 제품. 제목에 나온 제품 다음에 먼저 넣는다. */
+  purchasable?: KnowledgeProduct[];
 }): { products: KnowledgeProduct[]; links: BlogContinueLink[] } {
   const byId = new Map(opts.products.map((product) => [product.id, product]));
   const titleMatches = matchProductsInText(opts.products, opts.title);
@@ -89,7 +91,10 @@ export function resolveBlogContinue(opts: {
 
   const ordered: KnowledgeProduct[] = [];
   const seen = new Set<string>();
-  for (const product of [...titleMatches, ...stored, ...topicProducts]) {
+  const buyable = (p: KnowledgeProduct) => !!p.salesUrl;
+  const storedRanked = [...stored.filter(buyable), ...stored.filter((p) => !buyable(p))];
+  const extra = (opts.purchasable ?? []).slice(0, stored.some(buyable) ? 0 : 2);
+  for (const product of [...titleMatches, ...extra, ...storedRanked, ...topicProducts]) {
     if (seen.has(product.id)) continue;
     seen.add(product.id);
     ordered.push(product);

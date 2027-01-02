@@ -3,6 +3,8 @@
  * 서버 로그는 쿠키를 읽으므로 storage와 쿠키를 같이 맞춘다.
  */
 
+import { BUY_SOURCE_COOKIE, BUY_SOURCE_PAGE_COOKIE } from "@/lib/affiliate/click-filter";
+
 const SESSION_KEY = "ad_session_id";
 const VISITOR_KEY = "ad_visitor_id";
 
@@ -48,8 +50,16 @@ export function getOrCreateVisitorId(): string {
   return id;
 }
 
+/** 같은 링크를 여러 위치에서 쓸 때 실제 누른 위치를 남긴다 */
+export function rememberBuySource(source: string | null | undefined): void {
+  writeCookie(BUY_SOURCE_COOKIE, source ?? "", source ? 60 : 0);
+}
+
 /** 구매 클릭 직전 호출 — 서버 `/go/buy` 로그에 세션이 실리게 함 */
 export function ensureVisitorCookies(): { sessionId: string; visitorId: string } {
+  if (typeof window !== "undefined") {
+    writeCookie(BUY_SOURCE_PAGE_COOKIE, window.location.pathname, 60);
+  }
   return {
     sessionId: getOrCreateSessionId(),
     visitorId: getOrCreateVisitorId(),

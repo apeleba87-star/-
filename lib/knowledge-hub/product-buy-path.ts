@@ -10,6 +10,10 @@ export type ProductPurchaseLink = {
   isProductLink: boolean;
 };
 
+export function normalizeSalesLabel(label: string | null | undefined): string {
+  return (label ?? "").trim().replace(/구메/g, "구매");
+}
+
 /** 클릭 추적용 공개 경로 (서버에서 로그 후 스토어로 리다이렉트) */
 export function productBuyTrackPath(productId: string, source?: string | null): string {
   const base = `/go/buy/${encodeURIComponent(productId)}`;
@@ -36,7 +40,7 @@ export function resolveProductPurchase(
     const source = opts?.source ?? "product_detail";
     return {
       url: productBuyTrackPath(product.id, source),
-      label: product.salesLabel?.trim() || `${product.name} 구매하기`,
+      label: normalizeSalesLabel(product.salesLabel) || `${product.name} 구매하기`,
       isProductLink: true,
     };
   }

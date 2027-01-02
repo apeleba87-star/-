@@ -8,7 +8,13 @@ import {
   listPublishedEquipment,
 } from "@/lib/knowledge-hub/equipment/catalog";
 import { getContaminantById } from "@/lib/knowledge-hub/cleaning-knowledge/get-knowledge";
+import { equipmentSlotId } from "@/lib/affiliate/supply-slots";
 import { getMergedProductById } from "@/lib/knowledge-hub/product-catalog";
+import {
+  applySalesToProduct,
+  getProductSalesMap,
+  resolveProductPurchase,
+} from "@/lib/knowledge-hub/product-sales";
 import { buildPageMetadata } from "@/lib/seo";
 
 export const revalidate = 3600;
@@ -36,10 +42,20 @@ export default async function EquipmentDetailPage({ params }: Props) {
   const equipment = await getEquipmentByIdWithMedia(id);
   if (!equipment) notFound();
 
-  const [models, published] = await Promise.all([
+  const [models, published, salesMap] = await Promise.all([
     listModelsForEquipment(equipment.id),
     listPublishedEquipment(),
+    getProductSalesMap(),
   ]);
+
+  const findSales = (salesId: string, name: string) => {
+    const sales = applySalesToProduct<{ id: string; salesUrl?: string | null; salesLabel?: string }>(
+      { id: salesId },
+      salesMap
+    );
+    return resolveProductPurchase({ ...sales, name }) ? sales : null;
+  };
+  const equipmentSales = findSales(equipmentSlotId(equipment.id), equipment.name);
 
   const relatedEquipment = (equipment.relatedEquipmentIds ?? [])
     .map((rid) => {
@@ -53,11 +69,14 @@ export default async function EquipmentDetailPage({ params }: Props) {
   for (const pid of equipment.relatedProductIds ?? []) {
     const p = await getMergedProductById(pid);
     if (p && p.status !== "draft") {
+      const sales = findSales(p.id, p.name);
       relatedProducts.push({
         id: p.id,
         name: p.name,
         href: `/products/${p.id}`,
         subtitle: p.brand,
+        salesUrl: sales?.salesUrl ?? null,
+        salesLabel: sales?.salesLabel,
       });
     }
   }
@@ -80,6 +99,7 @@ export default async function EquipmentDetailPage({ params }: Props) {
     <div className="px-0 py-0 sm:py-0">
       <EquipmentDetailView
         equipment={equipment}
+        equipmentSales={equipmentSales}
         categoryName={categoryLabel(equipment.categoryId)}
         models={models}
         relatedEquipment={relatedEquipment}

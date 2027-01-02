@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import AffiliateDisclosure from "@/components/affiliate/AffiliateDisclosure";
+import { useAffiliateVariant } from "@/components/affiliate/useAffiliateVariant";
+import { experimentSource } from "@/lib/affiliate/experiments";
 import { ensureVisitorCookies } from "@/lib/analytics/visitor-ids";
 import { trackProductBuyClick } from "@/lib/analytics/gtag";
 
@@ -50,8 +52,18 @@ function sourceFromBuyHref(href: string): string | null {
 export default function ProductPurchaseBar(props: Props) {
   const [hidden, setHidden] = useState(false);
   const preparing = props.preparing === true;
+  const [mobile, setMobile] = useState(false);
+  useEffect(() => {
+    setMobile(window.matchMedia("(max-width: 767px)").matches);
+  }, []);
+  const variant = useAffiliateVariant("mobile_bar", mobile && !preparing);
+  const alwaysVisible = variant === "fixed";
 
   useEffect(() => {
+    if (alwaysVisible) {
+      setHidden(false);
+      return;
+    }
     let lastY = window.scrollY;
     let ticking = false;
 
@@ -71,7 +83,7 @@ export default function ProductPurchaseBar(props: Props) {
 
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  }, [alwaysVisible]);
 
   const onBuyClick = () => {
     if (preparing) return;
@@ -79,13 +91,16 @@ export default function ProductPurchaseBar(props: Props) {
     const id = props.productId || productIdFromBuyHref(props.href) || "";
     trackProductBuyClick({
       productId: id,
-      source: props.source ?? sourceFromBuyHref(props.href),
+      source: variant
+        ? experimentSource("mobile_bar", variant)
+        : (props.source ?? sourceFromBuyHref(props.href)),
       label: props.label,
     });
   };
 
   return (
     <div
+      data-bar-variant={variant ?? undefined}
       className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 transition-transform duration-200 ${
         hidden ? "translate-y-[110%]" : "translate-y-0"
       }`}

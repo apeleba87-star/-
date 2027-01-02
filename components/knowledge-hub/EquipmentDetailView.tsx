@@ -15,18 +15,22 @@ import type {
   KnowledgeEquipment,
   KnowledgeEquipmentModel,
 } from "@/lib/knowledge-hub/equipment/types";
+import AffiliateBuyLink from "@/components/affiliate/AffiliateBuyLink";
+import AffiliateDisclosure from "@/components/affiliate/AffiliateDisclosure";
 import KnowledgeHeroImage from "@/components/knowledge-hub/KnowledgeHeroImage";
 import ExploreNextList from "@/components/knowledge-hub/ExploreNextList";
 import { questionNewPath } from "@/lib/questions/constants";
 
 type Related = { id: string; name: string; href: string; subtitle?: string };
+type Sales = { salesUrl?: string | null; salesLabel?: string };
 
 type Props = {
   equipment: KnowledgeEquipment;
+  equipmentSales?: (Sales & { id: string }) | null;
   categoryName: string;
   models: KnowledgeEquipmentModel[];
   relatedEquipment: Related[];
-  relatedProducts: Related[];
+  relatedProducts: (Related & Sales)[];
   relatedPollutions?: Related[];
 };
 
@@ -37,6 +41,8 @@ const TEXT_SEC = "#8b95a1";
 const BORDER = "#e5e8eb";
 const BG = "#f2f4f6";
 const CARD_SHADOW = "0 1px 2px rgba(25, 31, 40, 0.04)";
+const BUY_LINK_CLASS =
+  "flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#3182f6] px-3 py-2 text-center text-[14px] font-extrabold leading-tight text-white no-underline hover:bg-[#1b64da]";
 const STEP_COLORS = ["#3182f6", "#1b64da", "#e17055", "#4e5968", "#00cec9", "#fd79a8"];
 const RELATED_PASTELS = ["#e8f3ff", "#eef8ef", "#fff8e8", "#fceff4", "#f2f4f6", "#eaf4fb"];
 
@@ -104,6 +110,7 @@ function ChipList({ items, color = PRIMARY }: { items: string[]; color?: string 
 
 export default function EquipmentDetailView({
   equipment,
+  equipmentSales = null,
   categoryName,
   models,
   relatedEquipment,
@@ -282,6 +289,18 @@ export default function EquipmentDetailView({
             <p style={{ margin: "10px 0 0", fontSize: 14, lineHeight: 1.5, opacity: 0.92 }}>{heroHint}</p>
           ) : null}
         </section>
+
+        {equipmentSales?.salesUrl ? (
+          <section style={{ marginBottom: 22 }} aria-label={`${e.name} 구매`}>
+            <AffiliateDisclosure variant="banner" className="mb-3" />
+            <AffiliateBuyLink
+              id={equipmentSales.id}
+              source="equipment"
+              label={equipmentSales.salesLabel || undefined}
+              className="flex min-h-[52px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#3182f6] px-4 py-2 text-center text-[16px] font-extrabold leading-tight text-white no-underline hover:bg-[#1b64da]"
+            />
+          </section>
+        ) : null}
 
         {/* 기본 사용법 */}
         <section ref={setSectionRef(sectionIndex("howto"))} id="howto" style={{ marginBottom: 22 }}>
@@ -606,6 +625,9 @@ export default function EquipmentDetailView({
           {relatedProducts.length ? (
             <div style={{ marginBottom: 18 }}>
               <div style={{ fontSize: 14, fontWeight: 800, color: TEXT, marginBottom: 10 }}>함께 쓰는 세제</div>
+              {!equipmentSales?.salesUrl && relatedProducts.some((p) => p.salesUrl) ? (
+                <AffiliateDisclosure variant="banner" className="mb-3" />
+              ) : null}
               <div
                 style={{
                   display: "flex",
@@ -615,41 +637,63 @@ export default function EquipmentDetailView({
                   scrollbarWidth: "none",
                 }}
               >
-                {relatedProducts.map((p, i) => (
-                  <Link
-                    key={p.id}
-                    href={p.href}
-                    style={{
-                      width: 160,
-                      flexShrink: 0,
-                      borderRadius: 16,
-                      background: RELATED_PASTELS[i % RELATED_PASTELS.length],
-                      padding: 14,
-                      textDecoration: "none",
-                      border: `1px solid ${BORDER}`,
-                      boxShadow: CARD_SHADOW,
-                    }}
-                  >
-                    <div style={{ fontSize: 12, fontWeight: 700, color: TEXT_SEC }}>
-                      {p.subtitle ?? "세제"}
-                    </div>
-                    <div
-                      style={{
-                        marginTop: 4,
-                        fontSize: 15,
-                        fontWeight: 800,
-                        color: TEXT,
-                        lineHeight: 1.35,
-                        wordBreak: "keep-all",
-                      }}
+                {relatedProducts.map((p, i) => {
+                  const cardStyle: CSSProperties = {
+                    width: 160,
+                    flexShrink: 0,
+                    borderRadius: 16,
+                    background: RELATED_PASTELS[i % RELATED_PASTELS.length],
+                    padding: 14,
+                    textDecoration: "none",
+                    border: `1px solid ${BORDER}`,
+                    boxShadow: CARD_SHADOW,
+                  };
+                  const card = (
+                    <Link
+                      key={p.id}
+                      href={p.href}
+                      style={
+                        p.salesUrl
+                          ? { display: "block", flex: 1, textDecoration: "none" }
+                          : cardStyle
+                      }
                     >
-                      {p.name}
+                      <div style={{ fontSize: 12, fontWeight: 700, color: TEXT_SEC }}>
+                        {p.subtitle ?? "세제"}
+                      </div>
+                      <div
+                        style={{
+                          marginTop: 4,
+                          fontSize: 15,
+                          fontWeight: 800,
+                          color: TEXT,
+                          lineHeight: 1.35,
+                          wordBreak: "keep-all",
+                        }}
+                      >
+                        {p.name}
+                      </div>
+                      <div style={{ marginTop: 10, fontSize: 13, fontWeight: 800, color: "#3498db" }}>
+                        보러 가기 →
+                      </div>
+                    </Link>
+                  );
+                  if (!p.salesUrl) return card;
+                  return (
+                    <div
+                      key={p.id}
+                      style={{ ...cardStyle, display: "flex", flexDirection: "column", gap: 12 }}
+                    >
+                      {card}
+                      <AffiliateBuyLink
+                        id={p.id}
+                        source="equipment_product"
+                        label={p.salesLabel || undefined}
+                        className={BUY_LINK_CLASS}
+                      />
                     </div>
-                    <div style={{ marginTop: 10, fontSize: 13, fontWeight: 800, color: "#3498db" }}>
-                      보러 가기 →
-                    </div>
-                  </Link>
-                ))}
+                  );
+                })}
               </div>
             </div>
           ) : null}

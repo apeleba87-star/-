@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
 import SolutionDetailView from "@/components/knowledge-hub/SolutionDetailView";
+import { getProductSalesMap } from "@/lib/knowledge-hub/product-sales";
 import {
   assembleSolution,
+  attachSolutionSales,
   listSolutionPages,
 } from "@/lib/knowledge-hub/solutions/get-solutions";
 import { buildSolutionJsonLd } from "@/lib/knowledge-hub/solutions/solution-jsonld";
@@ -44,10 +46,14 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function SolutionDetailPage({ params }: Props) {
   const { place, space, part, slug } = await params;
-  const data = await assembleSolution(place, space, part, slug);
+  const [data, salesMap] = await Promise.all([
+    assembleSolution(place, space, part, slug),
+    getProductSalesMap(),
+  ]);
   if (!data) notFound();
 
   const jsonLd = buildSolutionJsonLd(data, getBaseUrl());
+  const viewData = attachSolutionSales(data, salesMap);
 
   return (
     <main className="min-h-screen bg-[#f5f7fb]">
@@ -55,7 +61,7 @@ export default async function SolutionDetailPage({ params }: Props) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <SolutionDetailView data={data} />
+      <SolutionDetailView data={viewData} />
     </main>
   );
 }

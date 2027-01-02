@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { AffiliateSlotSection, AffiliateWeeklySection } from "@/components/admin/AffiliateGrowthSection";
 import { redirect } from "next/navigation";
 import { loadGrowthScoreboard } from "@/lib/analytics/growth-scoreboard";
 import { createServerSupabase } from "@/lib/supabase-server";
@@ -208,6 +210,13 @@ export default async function AdminGrowthPage() {
           </div>
         )}
       </section>
+
+      <Suspense fallback={<p className="text-sm text-slate-500">주간 제휴 성과를 불러오는 중…</p>}>
+        <AffiliateWeeklySection />
+      </Suspense>
+      <Suspense fallback={null}>
+        <AffiliateSlotSection />
+      </Suspense>
     </div>
   );
 }

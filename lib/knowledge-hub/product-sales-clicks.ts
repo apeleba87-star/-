@@ -1,5 +1,12 @@
 import "server-only";
 import type { NextRequest } from "next/server";
+import {
+  BUY_SOURCE_COOKIE,
+  BUY_SOURCE_PAGE_COOKIE,
+  isBotUserAgent,
+  sanitizeSource,
+  sanitizeSourcePage,
+} from "@/lib/affiliate/click-filter";
 import { createServiceSupabase } from "@/lib/supabase-server";
 import { getProductSalesMap, STATIC_PRODUCT_SALES_FALLBACK } from "@/lib/knowledge-hub/product-sales";
 
@@ -40,14 +47,18 @@ export async function logProductSalesClick(input: {
     const supabase = createServiceSupabase();
     const ua = input.req.headers.get("user-agent")?.slice(0, 512) ?? null;
     const referrer = input.req.headers.get("referer")?.slice(0, 1024) ?? null;
-    const pagePath = referrer ? safePathFromReferrer(referrer) : null;
+    if (isBotUserAgent(ua)) return;
+    const pagePath =
+      sanitizeSourcePage(input.req.cookies.get(BUY_SOURCE_PAGE_COOKIE)?.value) ??
+      (referrer ? sanitizeSourcePage(safePathFromReferrer(referrer)) : null);
+    const source = sanitizeSource(input.req.cookies.get(BUY_SOURCE_COOKIE)?.value) ?? input.source;
     const sessionId = input.req.cookies.get("ad_session_id")?.value?.slice(0, 256) ?? null;
     const visitorId = input.req.cookies.get("ad_visitor_id")?.value?.slice(0, 256) ?? null;
 
     await supabase.from("product_sales_clicks").insert({
       product_id: input.productId.slice(0, 128),
       destination_url: input.destinationUrl?.slice(0, 2048) ?? null,
-      source: input.source?.slice(0, 64) ?? null,
+      source: source?.slice(0, 64) ?? null,
       page_path: pagePath,
       referrer,
       session_id: sessionId,
@@ -85,7 +96,18 @@ export type SourceClickAgg = {
   clicks: number;
 };
 
-/** 기간별 제품 클릭 집계 */
+export type PageClickAgg = { page: string; clicks: number };
+
+type ClickRow = {
+  product_id: string;
+  session_id: string | null;
+  created_at: string;
+  source: string | null;
+  page_path: string | null;
+  user_agent: string | null;
+};
+
+/** 기간별 제품 클릭 집계 (봇 제외) */
 export async function loadProductSalesClickStats(opts: {
   from: string; // YYYY-MM-DD
   to: string; // YYYY-MM-DD inclusive
@@ -93,7 +115,9 @@ export async function loadProductSalesClickStats(opts: {
   byProduct: ProductClickAgg[];
   byDay: DailyClickAgg[];
   bySource: SourceClickAgg[];
+  byPage: PageClickAgg[];
   total: number;
+  excludedBots: number;
 }> {
   const supabase = createServiceSupabase();
   const fromIso = `${opts.from}T00:00:00+09:00`;
@@ -102,18 +126,25 @@ export async function loadProductSalesClickStats(opts: {
   toDate.setDate(toDate.getDate() + 1);
   const toIso = toDate.toISOString();
 
-  const { data, error } = await supabase
-    .from("product_sales_clicks")
-    .select("product_id, session_id, created_at, source")
-    .gte("created_at", fromIso)
-    .lt("created_at", toIso)
-    .order("created_at", { ascending: false })
-    .limit(20000);
-
-  if (error || !data) {
-    console.error("[product_sales_clicks] load failed", error?.message);
-    return { byProduct: [], byDay: [], bySource: [], total: 0 };
+  const rows: ClickRow[] = [];
+  const PAGE = 1000;
+  for (let offset = 0; offset < 20000; offset += PAGE) {
+    const { data: chunk, error } = await supabase
+      .from("product_sales_clicks")
+      .select("product_id, session_id, created_at, source, page_path, user_agent")
+      .gte("created_at", fromIso)
+      .lt("created_at", toIso)
+      .order("created_at", { ascending: false })
+      .range(offset, offset + PAGE - 1);
+    if (error || !chunk) {
+      console.error("[product_sales_clicks] load failed", error?.message);
+      return { byProduct: [], byDay: [], bySource: [], byPage: [], total: 0, excludedBots: 0 };
+    }
+    rows.push(...(chunk as ClickRow[]));
+    if (chunk.length < PAGE) break;
   }
+  const data = rows.filter((row) => !isBotUserAgent(row.user_agent));
+  const byPageMap = new Map<string, number>();
 
   const byProductMap = new Map<
     string,
@@ -122,12 +153,9 @@ export async function loadProductSalesClickStats(opts: {
   const byDayMap = new Map<string, number>();
   const bySourceMap = new Map<string, number>();
 
-  for (const row of data as {
-    product_id: string;
-    session_id: string | null;
-    created_at: string;
-    source: string | null;
-  }[]) {
+  for (const row of data) {
+    const page = sanitizeSourcePage(row.page_path) ?? "(기록 없음)";
+    byPageMap.set(page, (byPageMap.get(page) ?? 0) + 1);
     const cur = byProductMap.get(row.product_id) ?? {
       clicks: 0,
       sessions: new Set<string>(),
@@ -162,7 +190,11 @@ export async function loadProductSalesClickStats(opts: {
     .map(([source, clicks]) => ({ source, clicks }))
     .sort((a, b) => b.clicks - a.clicks);
 
-  return { byProduct, byDay, bySource, total: data.length };
+  const byPage = [...byPageMap.entries()]
+    .map(([page, clicks]) => ({ page, clicks }))
+    .sort((a, b) => b.clicks - a.clicks);
+
+  return { byProduct, byDay, bySource, byPage, total: data.length, excludedBots: rows.length - data.length };
 }
 
 function toKstDate(iso: string): string {

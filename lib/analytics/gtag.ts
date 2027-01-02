@@ -2,6 +2,8 @@
  * GA4 커스텀 이벤트 (브라우저). Measurement ID는 layout에 이미 설정됨.
  */
 
+import { rememberBuySource } from "@/lib/analytics/visitor-ids";
+
 type GtagFn = (...args: unknown[]) => void;
 
 function gtag(): GtagFn | null {
@@ -36,6 +38,7 @@ export function trackProductBuyClick(input: {
   source?: string | null;
   label?: string | null;
 }): void {
+  rememberBuySource(input.source);
   trackGaEvent("product_buy_click", {
     product_id: input.productId,
     source: input.source ?? "unknown",

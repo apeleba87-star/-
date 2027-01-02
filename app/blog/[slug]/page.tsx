@@ -22,6 +22,8 @@ import {
   applySalesToProduct,
   getProductSalesMap,
 } from "@/lib/knowledge-hub/product-sales";
+import { buildBlogPick, findBlogPickCandidates } from "@/lib/affiliate/blog-picks";
+import { pickSupplySlots } from "@/lib/affiliate/supply-slots";
 import { buildPageMetadata, getBaseUrl } from "@/lib/seo";
 
 export const revalidate = 3600;
@@ -72,13 +74,18 @@ export default async function BlogPostPage({ params }: Props) {
     listMergedProducts(),
     getProductSalesMap(),
   ]);
+  const withSales = allProducts.map((p) => applySalesToProduct(p, salesMap));
+  const { candidates } = findBlogPickCandidates(post.title, withSales, post.product_ids);
+  const pick = buildBlogPick(post.title, withSales, post.product_ids);
+  const supplies = pickSupplySlots(post.title, post.body ?? "", (id) => !!salesMap[id]);
   const continued = resolveBlogContinue({
     title: post.title,
     body: post.body,
     storedIds: post.product_ids,
-    products: allProducts,
+    products: withSales,
+    purchasable: candidates,
   });
-  const products = continued.products.map((p) => applySalesToProduct(p, salesMap));
+  const products = continued.products;
   const canonicalSlug = resolveEduBlogCanonicalSlug(post.slug);
   const jsonLd = buildEduBlogJsonLd({
     title: post.title,
@@ -114,6 +121,8 @@ export default async function BlogPostPage({ params }: Props) {
           relatedPosts={relatedPosts}
           products={products}
           continueLinks={continued.links}
+          pick={pick}
+          supplies={supplies}
         />
       </div>
     </main>

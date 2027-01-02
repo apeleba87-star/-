@@ -10,9 +10,11 @@ import {
   Search,
   Sparkles,
 } from "lucide-react";
+import AffiliateBuyLink from "@/components/affiliate/AffiliateBuyLink";
+import AffiliateDisclosure from "@/components/affiliate/AffiliateDisclosure";
 import ProductPhBadge from "@/components/knowledge-hub/ProductPhBadge";
 import ProInquiryCta from "@/components/knowledge-hub/ProInquiryCta";
-import type { AssembledSolution } from "@/lib/knowledge-hub/solutions/view-types";
+import type { AssembledSolutionWithSales } from "@/lib/knowledge-hub/solutions/get-solutions";
 import { getSolutionPath } from "@/lib/knowledge-hub/solutions/paths";
 import type { SolutionStarRating } from "@/lib/knowledge-hub/solutions/types";
 import { parseProductPh } from "@/lib/knowledge-hub/ph-scale";
@@ -31,7 +33,7 @@ const ACCENT_RED = "#c0392b";
 const STEP_COLORS = ["#3182f6", "#1b64da", "#4e5968", "#0984e3", "#60a5fa"];
 
 type Props = {
-  data: AssembledSolution;
+  data: AssembledSolutionWithSales;
 };
 
 function WhiteCard({ children, style }: { children: ReactNode; style?: CSSProperties }) {
@@ -171,7 +173,11 @@ export default function SolutionDetailView({ data }: Props) {
     { id: "explore", label: "더 탐색" },
   ];
 
-  const nextProduct = content.recommendations.find((item) => item.href) ?? null;
+  const nextProduct =
+    content.recommendations.find((item) => item.isTopPick && item.href) ??
+    content.recommendations.find((item) => item.href) ??
+    null;
+  const hasBuyLink = content.recommendations.some((item) => item.productId && item.salesUrl);
   const nextSibling = siblings[0] ?? null;
   const chipLabels = [placeLabel, spaceLabel, partLabel].filter(Boolean);
 
@@ -474,14 +480,15 @@ export default function SolutionDetailView({ data }: Props) {
         {/* 세제 */}
         <section ref={setSectionRef(1)} id="detergents" style={{ marginBottom: 22 }}>
           <SectionHead title="이 세제를 써보세요" color={PRIMARY} subtitle="클릭해서 희석·사용법 확인" />
+          {hasBuyLink ? <AffiliateDisclosure variant="banner" className="mb-3" /> : null}
           {content.recommendations.length ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               {content.recommendations.map((r, i) => {
                 const key = r.productId || `${r.label}-${i}`;
                 const expanded = expandedProduct === key;
                 const ph = parseProductPh(r.phApprox);
-                const accent = ph?.color ?? (i === 0 ? PRIMARY : "#64748b");
-                const top = i === 0;
+                const top = r.isTopPick ?? i === 0;
+                const accent = ph?.color ?? (top ? PRIMARY : "#64748b");
                 return (
                   <div
                     key={key}
@@ -658,6 +665,14 @@ export default function SolutionDetailView({ data }: Props) {
                           </Link>
                         ) : null}
                       </div>
+                    ) : null}
+                    {r.productId && r.salesUrl ? (
+                      <AffiliateBuyLink
+                        id={r.productId}
+                        source="solution"
+                        label={r.salesLabel || undefined}
+                        className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#3182f6] px-4 py-2 text-center text-[14px] font-extrabold text-white no-underline hover:bg-[#1b64da]"
+                      />
                     ) : null}
                   </div>
                 );

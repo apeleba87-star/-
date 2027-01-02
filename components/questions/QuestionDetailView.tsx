@@ -6,6 +6,8 @@ import {
   MessageCircle,
   UserRound,
 } from "lucide-react";
+import AffiliateBuyLink from "@/components/affiliate/AffiliateBuyLink";
+import AffiliateDisclosure from "@/components/affiliate/AffiliateDisclosure";
 import QuestionAnswersSection from "@/components/questions/QuestionAnswersSection";
 import RecordQuestionView from "@/components/questions/RecordQuestionView";
 import type { QuestionDetail } from "@/lib/questions/types";
@@ -33,6 +35,8 @@ type ProductCard = {
   brand: string;
   summary?: string;
   href: string;
+  salesUrl?: string | null;
+  salesLabel?: string;
 };
 
 type Props = {
@@ -107,12 +111,24 @@ export default function QuestionDetailView({
                 <h2 className="text-sm font-black uppercase tracking-wide text-slate-500">
                   관련 제품
                 </h2>
+                {productCards.some((p) => p.salesUrl) ? (
+                  <AffiliateDisclosure variant="banner" className="mt-3" />
+                ) : null}
                 <ul className="mt-3 space-y-2">
                   {productCards.map((p) => (
-                    <li key={p.id}>
+                    <li
+                      key={p.id}
+                      className={
+                        p.salesUrl
+                          ? "flex flex-col overflow-hidden rounded-xl bg-[#f2f4f6] sm:flex-row sm:items-center"
+                          : undefined
+                      }
+                    >
                       <Link
                         href={p.href}
-                        className="block rounded-xl bg-[#f2f4f6] px-4 py-3 transition hover:bg-[#e8f3ff]"
+                        className={`block rounded-xl bg-[#f2f4f6] px-4 py-3 transition hover:bg-[#e8f3ff]${
+                          p.salesUrl ? " min-w-0 flex-1" : ""
+                        }`}
                       >
                         <span className="font-bold text-slate-950">{p.name}</span>
                         <span className="ml-2 text-xs text-slate-500">{p.brand}</span>
@@ -122,6 +138,15 @@ export default function QuestionDetailView({
                           </p>
                         ) : null}
                       </Link>
+                      {p.salesUrl ? (
+                        <div className="flex shrink-0 flex-col px-4 pb-3 sm:py-3 sm:pl-0">
+                          <AffiliateBuyLink
+                            id={p.id}
+                            source="question"
+                            label={p.salesLabel || undefined}
+                          />
+                        </div>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
