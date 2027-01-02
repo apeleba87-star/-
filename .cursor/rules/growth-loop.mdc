@@ -7,6 +7,11 @@ alwaysApply: true
 
 기록은 `docs/growth/log.md` 한 곳에 쌓는다. 작업 전에 읽고, 끝나면 갱신한다.
 
+## 실행계획
+- 부장이 나중에 하겠다고 한 일(판정, 점검, 후속 작업, 승인 대기)은 `lib/admin/dept-plan.ts`에 담당, 날짜, 기준, 출처와 함께 적는다. `/admin/plan`에 표시된다.
+- 날짜를 정하지 않았다면 `estimated: true`로 표시하거나 비워 둔다. 끝낸 일은 `done`으로 바꾼다.
+- 회의를 시작할 때 기한이 지났거나 이번 주인 항목을 먼저 확인한다.
+
 ## 성장부장
 - 매주 방문자 행동을 관측한다: `npx tsx scripts/behavior-report.ts 7`(28일 기준선과 비교), PostHog 녹화·히트맵(https://us.posthog.com/project/863831).
 - 부족한 점을 근거 수치, 기간, 표본 수와 함께 기록하고 우선순위를 매긴다. 관측과 추정을 구분한다.

@@ -213,7 +213,7 @@ export function findAdminNavItem(pathname: string): AdminNavItem | null {
 /** Legacy paths that should still resolve under a hub */
 export function isKnownAdminPath(pathname: string): boolean {
   const path = normalizePath(pathname);
-  if (path === "/admin" || path === "/admin/command") return true;
+  if (path === "/admin" || path === "/admin/command" || path === "/admin/plan") return true;
   if (getAdminHubForPath(path)) return true;
   return ALL_ITEM_HREFS.some((href) => pathMatches(path, href));
 }

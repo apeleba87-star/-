@@ -50,6 +50,7 @@ export default function AdminSidebar() {
         label="총괄 보드"
         active={pathname === "/admin/command"}
       />
+      <NavLink href="/admin/plan" label="실행계획" active={pathname === "/admin/plan"} />
       {ADMIN_HUBS.map((hub) => {
         const hubActive = isAdminHubActive(pathname, hub);
         return (

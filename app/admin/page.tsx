@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { createServerSupabase } from "@/lib/supabase-server";
 import { ADMIN_HUBS } from "@/lib/admin/nav-config";
+import { DEPT_PLANS } from "@/lib/admin/dept-plan";
+import { isOverdue, plansIn, todayKst } from "@/lib/admin/dept-plan-core";
 
 export default async function AdminDashboardPage() {
   const supabase = await createServerSupabase();
@@ -18,6 +20,9 @@ export default async function AdminDashboardPage() {
   ]);
 
   const inquiryPending = inquiryRes.error ? 0 : (inquiryRes.count ?? 0);
+  const today = todayKst();
+  const overdue = DEPT_PLANS.filter((p) => isOverdue(p, today)).length;
+  const count = (r: "week" | "month") => plansIn(r, today, DEPT_PLANS).filter((p) => !isOverdue(p, today)).length;
 
   return (
     <div>
@@ -30,6 +35,17 @@ export default async function AdminDashboardPage() {
         <h2 className="font-black">총괄 보드</h2>
         <p className="mt-1 text-sm text-slate-200">
           대표 지시, 부서 처리, 결과, 다음 할 일을 한눈에 봅니다.
+        </p>
+      </Link>
+
+      <Link
+        href="/admin/plan"
+        className="-mt-5 mb-8 block rounded-2xl border-2 border-slate-900 bg-white px-5 py-4 transition hover:bg-slate-50"
+      >
+        <h2 className="font-black text-slate-900">실행계획</h2>
+        <p className="mt-1 text-sm text-slate-700">
+          이번 주 {count("week")}건 · 이번 달 {count("month")}건
+          {overdue ? <span className="font-bold text-red-700"> · 기한 지남 {overdue}건</span> : null}
         </p>
       </Link>
 
