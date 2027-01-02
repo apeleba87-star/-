@@ -76,11 +76,48 @@ function IdList({ ids, names }: { ids: string[]; names: Record<string, string> }
   );
 }
 
+type ActionResult = { ok: true } | { ok: false; text: string };
+
+async function postIntakeAction(
+  id: string,
+  body: { action: "approve" | "reject"; status: "draft" | "active"; note: string }
+): Promise<ActionResult> {
+  try {
+    const res = await fetch(`/api/admin/product-intake/${encodeURIComponent(id)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const json = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      error?: string;
+      message?: string;
+      errors?: { field: string; message: string }[];
+    };
+    if (!res.ok || !json.ok) {
+      const detail = json.errors?.map((e) => `${e.field}: ${e.message}`).join(" / ");
+      return {
+        ok: false,
+        text: [json.message ?? json.error ?? "처리에 실패했습니다.", detail].filter(Boolean).join(" — "),
+      };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, text: "네트워크 오류가 발생했습니다." };
+  }
+}
+
 function IntakeCard({
   row,
   materialNames,
   contaminantNames,
+  selected,
+  locked,
+  onSelect,
 }: {
+  selected: boolean;
+  locked: boolean;
+  onSelect: (checked: boolean) => void;
   row: Row;
   materialNames: Record<string, string>;
   contaminantNames: Record<string, string>;
@@ -98,7 +135,7 @@ function IntakeCard({
     (suggestions?.materials?.length ?? 0) > 0 || (suggestions?.contaminants?.length ?? 0) > 0;
 
   async function act(action: "approve" | "reject") {
-    if (busy) return;
+    if (busy || locked) return;
     if (action === "approve" && !confirmed) {
       setMessage({ kind: "error", text: "공개 확인에 체크해 주세요." });
       return;
@@ -111,37 +148,31 @@ function IntakeCard({
     }
     setBusy(true);
     setMessage(null);
-    try {
-      const res = await fetch(`/api/admin/product-intake/${encodeURIComponent(row.id)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, status: publishStatus, note }),
-      });
-      const json = (await res.json().catch(() => ({}))) as {
-        ok?: boolean;
-        error?: string;
-        message?: string;
-        errors?: { field: string; message: string }[];
-      };
-      if (!res.ok || !json.ok) {
-        const detail = json.errors?.map((e) => `${e.field}: ${e.message}`).join(" / ");
-        setMessage({
-          kind: "error",
-          text: [json.message ?? json.error ?? "처리에 실패했습니다.", detail].filter(Boolean).join(" — "),
-        });
-        return;
-      }
-      setMessage({ kind: "ok", text: action === "approve" ? "승인했습니다." : "반려했습니다." });
-      router.refresh();
-    } catch {
-      setMessage({ kind: "error", text: "네트워크 오류가 발생했습니다." });
-    } finally {
-      setBusy(false);
+    const result = await postIntakeAction(row.id, { action, status: publishStatus, note });
+    setBusy(false);
+    if (!result.ok) {
+      setMessage({ kind: "error", text: result.text });
+      return;
     }
+    setMessage({ kind: "ok", text: action === "approve" ? "승인했습니다." : "반려했습니다." });
+    router.refresh();
   }
 
   return (
-    <details className="rounded-xl border border-slate-200 bg-white">
+    <div className={`flex items-start rounded-xl border bg-white ${selected ? "border-teal-600 ring-1 ring-teal-600" : "border-slate-200"}`}>
+    {row.intake_status === "pending" ? (
+      <label className="flex cursor-pointer items-center py-3.5 pl-4 pr-1">
+        <input
+          type="checkbox"
+          checked={selected}
+          disabled={locked || busy}
+          onChange={(e) => onSelect(e.target.checked)}
+          aria-label={`${p.name} 선택`}
+          className="h-4 w-4 accent-teal-700"
+        />
+      </label>
+    ) : null}
+    <details className="min-w-0 flex-1">
       <summary className="flex cursor-pointer flex-wrap items-center gap-2 px-4 py-3">
         <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_CLASS[row.intake_status]}`}>
           {STATUS_LABEL[row.intake_status]}
@@ -155,6 +186,11 @@ function IntakeCard({
         {row.duplicates.length > 0 ? (
           <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700">
             중복 가능 {row.duplicates.length}
+          </span>
+        ) : null}
+        {row.intake_status === "pending" && p.confidence === "low" ? (
+          <span className="rounded-full bg-orange-50 px-2 py-0.5 text-xs font-semibold text-orange-800">
+            신뢰도 낮음
           </span>
         ) : null}
         {hasSuggestions ? (
@@ -317,7 +353,7 @@ function IntakeCard({
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                disabled={busy}
+                disabled={busy || locked}
                 onClick={() => act("approve")}
                 className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
               >
@@ -325,7 +361,7 @@ function IntakeCard({
               </button>
               <button
                 type="button"
-                disabled={busy}
+                disabled={busy || locked}
                 onClick={() => act("reject")}
                 className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
               >
@@ -360,11 +396,19 @@ function IntakeCard({
         ) : null}
       </div>
     </details>
+    </div>
   );
 }
 
 export default function AdminProductIntakePanel({ rows, materialNames, contaminantNames }: Props) {
+  const router = useRouter();
   const [filter, setFilter] = useState<Filter>("pending");
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [done, setDone] = useState<Set<string>>(new Set());
+  const [publishStatus, setPublishStatus] = useState<"draft" | "active">("draft");
+  const [confirmed, setConfirmed] = useState(false);
+  const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
+  const [result, setResult] = useState<{ approved: number; failed: { id: string; name: string; text: string }[] } | null>(null);
   const counts = {
     pending: rows.filter((r) => r.intake_status === "pending").length,
     approved: rows.filter((r) => r.intake_status === "approved").length,
@@ -372,6 +416,42 @@ export default function AdminProductIntakePanel({ rows, materialNames, contamina
     all: rows.length,
   };
   const visible = filter === "all" ? rows : rows.filter((r) => r.intake_status === filter);
+  const selectable = visible.filter((r) => r.intake_status === "pending" && !done.has(r.id));
+  const chosen = selectable.filter((r) => selected.has(r.id));
+  const allChosen = selectable.length > 0 && chosen.length === selectable.length;
+  const risky = chosen.filter((r) => r.duplicates.length > 0 || r.payload.confidence === "low").length;
+  const running = progress !== null;
+
+  function updateSelection(next: Set<string>) {
+    setSelected(next);
+    setConfirmed(false);
+  }
+
+  function toggle(id: string, checked: boolean) {
+    const next = new Set(selected);
+    if (checked) next.add(id);
+    else next.delete(id);
+    updateSelection(next);
+  }
+
+  async function approveSelected() {
+    if (running || !confirmed || chosen.length === 0) return;
+    const targets = chosen;
+    const approved: string[] = [];
+    const failed: { id: string; name: string; text: string }[] = [];
+    setResult(null);
+    for (const [i, row] of targets.entries()) {
+      setProgress({ current: i + 1, total: targets.length });
+      const r = await postIntakeAction(row.id, { action: "approve", status: publishStatus, note: "" });
+      if (r.ok) approved.push(row.id);
+      else failed.push({ id: row.id, name: row.payload.name, text: r.text });
+    }
+    setDone((prev) => new Set([...prev, ...approved]));
+    updateSelection(new Set(failed.map((x) => x.id)));
+    setResult({ approved: approved.length, failed });
+    setProgress(null);
+    router.refresh();
+  }
 
   return (
     <div className="space-y-4">
@@ -380,7 +460,11 @@ export default function AdminProductIntakePanel({ rows, materialNames, contamina
           <button
             key={f.id}
             type="button"
-            onClick={() => setFilter(f.id)}
+            disabled={running}
+            onClick={() => {
+              if (f.id !== filter) updateSelection(new Set());
+              setFilter(f.id);
+            }}
             className={`rounded-full px-3 py-1.5 text-sm font-semibold ${
               filter === f.id ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
             }`}
@@ -389,6 +473,93 @@ export default function AdminProductIntakePanel({ rows, materialNames, contamina
           </button>
         ))}
       </div>
+
+      {selectable.length > 0 ? (
+        <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-800">
+              <input
+                type="checkbox"
+                checked={allChosen}
+                ref={(el) => {
+                  if (el) el.indeterminate = chosen.length > 0 && !allChosen;
+                }}
+                disabled={running}
+                onChange={(e) => updateSelection(new Set(e.target.checked ? selectable.map((r) => r.id) : []))}
+                className="h-4 w-4 accent-teal-700"
+              />
+              전체 선택
+            </label>
+            <span className="text-sm text-slate-600">
+              {chosen.length}/{selectable.length}개 선택
+            </span>
+            <label className="sr-only" htmlFor="bulk-status">
+              일괄 승인 시 상태
+            </label>
+            <select
+              id="bulk-status"
+              value={publishStatus}
+              disabled={running}
+              onChange={(e) => {
+                setPublishStatus(e.target.value as "draft" | "active");
+                setConfirmed(false);
+              }}
+              className="max-w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm sm:ml-auto"
+            >
+              <option value="draft">draft (사례만 표시 · 검색 색인 제외)</option>
+              <option value="active">active (정식 공개)</option>
+            </select>
+            <button
+              type="button"
+              disabled={running || !confirmed || chosen.length === 0}
+              onClick={approveSelected}
+              className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
+            >
+              {progress ? `처리 중… ${progress.current}/${progress.total}` : `선택한 ${chosen.length}개 승인하고 공개`}
+            </button>
+          </div>
+          {chosen.length > 0 ? (
+            <div className="space-y-2">
+              <p className="text-sm font-semibold text-red-700">
+                승인하면 공개됩니다. draft 도 제품 주소로 누구나 볼 수 있고 목록 맨 아래에 나옵니다.
+                {risky > 0 ? ` 선택한 제품 중 ${risky}개는 중복 가능성이 있거나 신뢰도가 낮습니다.` : ""}
+              </p>
+              <label className="flex items-start gap-2 text-sm text-slate-800">
+                <input
+                  type="checkbox"
+                  checked={confirmed}
+                  disabled={running}
+                  onChange={(e) => setConfirmed(e.target.checked)}
+                  className="mt-0.5"
+                />
+                선택한 {chosen.length}개의 내용을 확인했고 공개해도 됩니다.
+              </label>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {result ? (
+        <div
+          role="status"
+          className={`rounded-xl border p-4 text-sm ${
+            result.failed.length ? "border-red-200 bg-red-50 text-red-900" : "border-emerald-200 bg-emerald-50 text-emerald-900"
+          }`}
+        >
+          <p className="font-semibold">
+            {result.approved}개 승인 완료{result.failed.length ? `, ${result.failed.length}개 실패` : ""}
+          </p>
+          {result.failed.length ? (
+            <ul className="mt-1 list-disc pl-5">
+              {result.failed.map((x) => (
+                <li key={x.id}>
+                  {x.name}: {x.text}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
 
       {visible.length === 0 ? (
         <p className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
@@ -402,6 +573,9 @@ export default function AdminProductIntakePanel({ rows, materialNames, contamina
               row={row}
               materialNames={materialNames}
               contaminantNames={contaminantNames}
+              selected={selected.has(row.id) && !done.has(row.id)}
+              locked={running || done.has(row.id)}
+              onSelect={(checked) => toggle(row.id, checked)}
             />
           ))}
         </div>
