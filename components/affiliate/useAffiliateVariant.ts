@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { trackGaEvent } from "@/lib/analytics/gtag";
+import { setPostHogExperiment } from "@/lib/analytics/posthog-client";
 import { getOrCreateVisitorId } from "@/lib/analytics/visitor-ids";
 import { pickVariant, type AffiliateExperimentKey } from "@/lib/affiliate/experiments";
 
@@ -29,6 +30,7 @@ export function useAffiliateVariant(key: AffiliateExperimentKey, enabled = true,
     }
     const picked = pickVariant(key, visitorId);
     setVariant(picked);
+    setPostHogExperiment(key, picked);
     if (!track) return;
     const send = () =>
       trackGaEvent("affiliate_exposure", { experiment: key, variant: picked });

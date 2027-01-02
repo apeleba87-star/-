@@ -9,7 +9,8 @@ import PostHogTracker from "@/components/analytics/PostHogTracker";
 import { ANALYTICS_OPT_OUT_KEY, GA_MEASUREMENT_ID } from "@/lib/analytics/consent";
 import { POSTHOG_ENABLED } from "@/lib/analytics/posthog-config";
 
-const OPT_OUT_CHECK = `var cxOptOut=false;try{cxOptOut=localStorage.getItem("${ANALYTICS_OPT_OUT_KEY}")==="1";}catch(e){}`;
+// 수집 거부 또는 로컬 개발 접속이면 분석 스크립트를 싣지 않는다
+const OPT_OUT_CHECK = `var cxOptOut=false;if(/^(localhost|127\\.0\\.0\\.1)$/.test(location.hostname))cxOptOut=true;try{cxOptOut=cxOptOut||localStorage.getItem("${ANALYTICS_OPT_OUT_KEY}")==="1";}catch(e){}`;
 import RadarAdPlacementPreviewBoot from "@/components/advertise/RadarAdPlacementPreviewBoot";
 import SupabaseSessionRefresh from "@/components/auth/SupabaseSessionRefresh";
 import { getBaseUrl, defaultTitle, defaultDescription, SITE_NAME, seoKeywords } from "@/lib/seo";

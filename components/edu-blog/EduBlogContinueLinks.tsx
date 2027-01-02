@@ -5,7 +5,7 @@ export default function EduBlogContinueLinks({ links }: { links: BlogContinueLin
   if (!links.length) return null;
 
   return (
-    <section className="mt-8 space-y-3" aria-labelledby="edu-blog-continue-heading">
+    <section data-track="blog_continue" className="mt-8 space-y-3" aria-labelledby="edu-blog-continue-heading">
       <h2 id="edu-blog-continue-heading" className="text-[15px] font-extrabold tracking-tight text-[#191f28]">
         이어서 볼 곳
       </h2>

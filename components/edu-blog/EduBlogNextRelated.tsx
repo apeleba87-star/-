@@ -55,6 +55,7 @@ export default function EduBlogNextRelated({
           <li key={row.key} className={i < rows.length - 1 ? "border-b border-[#e5e8eb]" : undefined}>
             <Link
               href={row.href}
+              data-track={row.next ? "blog_next" : "blog_related"}
               className={`flex items-center gap-3 px-4 py-3.5 transition hover:bg-[#f9fafb] active:bg-[#f2f4f6] ${
                 row.next ? "bg-[#e8f3ff]/60" : ""
               }`}

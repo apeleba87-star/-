@@ -29,7 +29,7 @@ export default function EduBlogProducts({ products }: Props) {
   const showAffiliate = hasCoupangPartnersSales(products);
 
   return (
-    <section className="mt-12 space-y-3" aria-labelledby="edu-blog-products-heading">
+    <section data-track="blog_products" className="mt-12 space-y-3" aria-labelledby="edu-blog-products-heading">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2

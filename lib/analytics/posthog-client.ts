@@ -19,6 +19,7 @@ let loading = false;
 let lastPage: string | null = null;
 let watching = false;
 const queue: [string, Props][] = [];
+const sessionProps: Props = {};
 
 function isAllowedHost(): boolean {
   const host = window.location.hostname;
@@ -66,6 +67,45 @@ function stopRecording() {
   }
 }
 
+function decodePath(p: string): string {
+  try {
+    return decodeURIComponent(p);
+  } catch {
+    return p;
+  }
+}
+
+function pageSection(pathname: string): string {
+  return decodePath(pathname.split("/")[1] ?? "") || "home";
+}
+
+/** 어느 영역의 링크로 다음 화면에 갔는지 남긴다. 영역은 data-track 속성으로 지정한다. */
+function trackLink(a: HTMLAnchorElement) {
+  let url: URL;
+  try {
+    url = new URL(a.href);
+  } catch {
+    return;
+  }
+  if (!/^https?:$/.test(url.protocol)) return;
+  const from = window.location.pathname;
+  const placement =
+    a.closest<HTMLElement>("[data-track]")?.dataset.track ??
+    (a.closest("header") ? "header" : a.closest("footer") ? "footer" : "body");
+  if (url.origin !== window.location.origin) {
+    capturePostHog("outbound_click", { from_section: pageSection(from), placement, host: url.hostname });
+    return;
+  }
+  // 구매 링크는 product_buy_click으로 따로 남는다
+  if (url.pathname === from || url.pathname.startsWith("/go/")) return;
+  capturePostHog("internal_nav", {
+    from_section: pageSection(from),
+    to_section: pageSection(url.pathname),
+    to_path: isTrackablePath(url.pathname) ? decodePath(url.pathname) : `/${pageSection(url.pathname)}`,
+    placement,
+  });
+}
+
 /** 화면 전환이 그려지기 전에 제외 화면 녹화를 멈춘다. */
 function watchNavigation() {
   if (watching) return;
@@ -90,9 +130,19 @@ function watchNavigation() {
   document.addEventListener(
     "click",
     (e) => {
+      const target = e.target as Element | null;
+      const summary = target?.closest?.("summary");
+      if (summary && !(summary.parentElement as HTMLDetailsElement | null)?.open) {
+        capturePostHog("fold_open", {
+          section: pageSection(window.location.pathname),
+          label: ((summary as HTMLElement).innerText ?? "").trim().split("\n")[0]!.slice(0, 60),
+        });
+      }
+      const a = target?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a) return;
+      trackLink(a);
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
-      if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+      if (a.target === "_blank" || a.hasAttribute("download")) return;
       check(a.href);
       // 이동이 취소된 경우 다시 켠다
       window.setTimeout(syncPostHog, 3000);
@@ -139,6 +189,7 @@ function load() {
         before_send: beforeSend,
       });
       client = posthog;
+      if (Object.keys(sessionProps).length) posthog.register_for_session(sessionProps);
       syncPostHog();
     })
     .catch(() => {
@@ -166,7 +217,7 @@ export function syncPostHog(): void {
   const page = window.location.pathname;
   if (page !== lastPage) {
     lastPage = page;
-    client.capture("$pageview");
+    client.capture("$pageview", { section: pageSection(page) });
   }
   for (const [name, props] of queue.splice(0)) client.capture(name, props);
 }
@@ -179,6 +230,48 @@ export function capturePostHog(name: string, props: Props): void {
   } catch {
     // ignore
   }
+}
+
+/** 이번 방문의 이후 이벤트에 실험 그룹을 함께 붙인다. */
+export function setPostHogExperiment(key: string, variant: string): void {
+  if (!canCollect()) return;
+  const props = { [`exp_${key}`]: variant };
+  Object.assign(sessionProps, props);
+  try {
+    client?.register_for_session(props);
+  } catch {
+    // ignore
+  }
+}
+
+/** 한 화면에서 25·50·75·100% 지점에 처음 닿을 때 한 번씩 남긴다. 정리 함수를 돌려준다. */
+export function watchScrollDepth(): () => void {
+  const path = window.location.pathname;
+  let reached = 0;
+  let frame = 0;
+  const measure = () => {
+    frame = 0;
+    if (window.location.pathname !== path) return;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    if (max < 200) return;
+    const pct = (window.scrollY / max) * 100;
+    for (const step of [25, 50, 75, 100]) {
+      if (step > reached && pct >= (step === 100 ? 95 : step)) {
+        reached = step;
+        capturePostHog("scroll_depth", { depth: step, section: pageSection(path) });
+      }
+    }
+    if (reached === 100) stop();
+  };
+  const onScroll = () => {
+    if (!frame) frame = window.requestAnimationFrame(measure);
+  };
+  const stop = () => {
+    window.removeEventListener("scroll", onScroll);
+    if (frame) window.cancelAnimationFrame(frame);
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  return stop;
 }
 
 export function shutdownPostHog(): void {

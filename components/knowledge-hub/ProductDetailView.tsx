@@ -563,7 +563,7 @@ export default function ProductDetailView({
         </section>
 
         {relatedPollutions[0] || relatedBlogs[0] ? (
-          <section style={{ marginBottom: 22 }}>
+          <section data-track="product_next_top" style={{ marginBottom: 22 }}>
             <SectionHead title="이어서 확인" color={PRIMARY} subtitle="이 제품이 쓰이는 오염과 글" />
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {[...relatedPollutions.slice(0, 2), ...relatedBlogs.slice(0, 1)].map((item) => (
@@ -1141,7 +1141,7 @@ export default function ProductDetailView({
         </div>
 
         {/* 이어서 탐색하기 — 하단 고정바와 구매만, 탐색은 본문에서 */}
-        <section ref={setSectionRef(5)} id="explore" style={{ marginBottom: 22 }}>
+        <section ref={setSectionRef(5)} id="explore" data-track="product_next_bottom" style={{ marginBottom: 22 }}>
           <SectionHead title="이어서 확인" color="#3182f6" />
 
           {visibleRelated.length ? (

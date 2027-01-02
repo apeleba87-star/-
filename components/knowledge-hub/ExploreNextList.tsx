@@ -25,7 +25,7 @@ export default function ExploreNextList({
   if (!items.length) return null;
 
   return (
-    <section className={`overflow-hidden rounded-2xl bg-white ${className}`.trim()}>
+    <section data-track="next" className={`overflow-hidden rounded-2xl bg-white ${className}`.trim()}>
       <h2 className="border-b border-[#e5e8eb] px-4 py-3 text-[15px] font-extrabold tracking-tight text-[#191f28]">
         {heading}
       </h2>

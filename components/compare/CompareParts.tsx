@@ -35,7 +35,7 @@ export function Fold({ title, children, toggle }: { title: React.ReactNode; chil
 
 export function CompareLinks({ items, plain, images = {} }: { items: Comparison[]; plain?: boolean; images?: Record<string, string> }) {
   return (
-    <ul className="m-0 list-none divide-y divide-[#d9dce0] border-y border-[#d9dce0] bg-white p-0">
+    <ul data-track="compare_links" className="m-0 list-none divide-y divide-[#d9dce0] border-y border-[#d9dce0] bg-white p-0">
       {items.map((c) => (
         <li key={c.slug} className="m-0">
           <Link href={`/compare/${c.slug}`} className={`flex min-h-[56px] items-center gap-3 py-3.5 text-[#111] no-underline hover:bg-[#f7f8f9] ${plain ? "" : "px-4"}`}>
