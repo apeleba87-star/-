@@ -91,7 +91,7 @@ function trackLink(a: HTMLAnchorElement) {
   const from = window.location.pathname;
   const placement =
     a.closest<HTMLElement>("[data-track]")?.dataset.track ??
-    (a.closest("header") ? "header" : a.closest("footer") ? "footer" : "body");
+    (a.closest("main") ? "body" : a.closest("footer") ? "footer" : "header");
   if (url.origin !== window.location.origin) {
     capturePostHog("outbound_click", { from_section: pageSection(from), placement, host: url.hostname });
     return;
@@ -233,8 +233,8 @@ export function capturePostHog(name: string, props: Props): void {
 }
 
 /** 이번 방문의 이후 이벤트에 실험 그룹을 함께 붙인다. */
-export function setPostHogExperiment(key: string, variant: string): void {
-  if (!canCollect()) return;
+export function setPostHogExperiment(key: string, variant: string): boolean {
+  if (!canCollect()) return false;
   const props = { [`exp_${key}`]: variant };
   Object.assign(sessionProps, props);
   try {
@@ -242,6 +242,7 @@ export function setPostHogExperiment(key: string, variant: string): void {
   } catch {
     // ignore
   }
+  return true;
 }
 
 /** 한 화면에서 25·50·75·100% 지점에 처음 닿을 때 한 번씩 남긴다. 정리 함수를 돌려준다. */

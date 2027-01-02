@@ -35,6 +35,7 @@ import type {
   KnowledgeRecipe,
 } from "@/lib/knowledge-hub/cleaning-knowledge/types";
 import { parseProductPh, phColor, type PhInfo } from "@/lib/knowledge-hub/ph-scale";
+import { getProductUsage } from "@/lib/knowledge-hub/product-usage";
 import type { ProductPurchaseLink } from "@/lib/knowledge-hub/product-buy-path";
 import ProductQuestionsBlock from "@/components/questions/ProductQuestionsBlock";
 import ExploreNextList from "@/components/knowledge-hub/ExploreNextList";
@@ -186,6 +187,8 @@ function splitSummary(summary: string): { preview: string; rest: string | null }
 }
 
 function buildHowToSteps(product: KnowledgeProduct, recipes: KnowledgeRecipe[]): string[] {
+  const usage = getProductUsage(product.id);
+  if (usage) return usage.steps;
   const primary = recipes[0];
   if (primary?.steps?.length) {
     return primary.steps.filter(Boolean).slice(0, 4);
@@ -285,6 +288,7 @@ export default function ProductDetailView({
   const phInfo = parseProductPh(product.phApprox);
   const heroTheme = heroBackground(phInfo);
   const howToSteps = buildHowToSteps(product, recipes);
+  const usage = getProductUsage(product.id);
   const primaryRecipe = recipes[0];
   const heroSubtitle =
     primaryRecipe?.summary?.trim() ||
@@ -614,7 +618,11 @@ export default function ProductDetailView({
               >
                 {product.standardDilution ?? "원액/표기 확인"}
               </div>
-              {product.standardDilution ? (
+              {usage ? (
+                <p style={{ margin: "8px 0 0", fontSize: 15, lineHeight: 1.55, color: TEXT, wordBreak: "keep-all" }}>
+                  {usage.dilutionNote}
+                </p>
+              ) : product.standardDilution ? (
                 <span
                   style={{
                     display: "inline-block",
@@ -848,6 +856,22 @@ export default function ProductDetailView({
                 );
               })}
             </div>
+          ) : usage ? (
+            <WhiteCard style={{ padding: "0 16px" }}>
+              {usage.cases.map((c, i) => (
+                <details key={c.title} style={{ borderTop: i ? `1px solid ${BORDER}` : undefined }}>
+                  <summary style={{ cursor: "pointer", padding: "14px 0", fontSize: 16, fontWeight: 800, color: TEXT }}>
+                    {c.title}
+                    <span style={{ display: "block", marginTop: 2, fontSize: 14, fontWeight: 600, color: "#4e5968" }}>{c.meta}</span>
+                  </summary>
+                  <ol style={{ margin: 0, padding: "0 0 16px 20px", listStyle: "decimal", fontSize: 15, lineHeight: 1.6, color: TEXT, wordBreak: "keep-all" }}>
+                    {c.steps.map((s) => (
+                      <li key={s} style={{ marginTop: 6 }}>{s}</li>
+                    ))}
+                  </ol>
+                </details>
+              ))}
+            </WhiteCard>
           ) : (
             <p style={{ fontSize: 14, color: TEXT_SEC }}>등록된 상황별 사용법이 없습니다.</p>
           )}

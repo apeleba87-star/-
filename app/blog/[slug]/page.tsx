@@ -5,6 +5,7 @@ import { availableComparisons } from "@/lib/compare/load";
 import { comparisonsForBlog } from "@/lib/compare/seo";
 import { notFound } from "next/navigation";
 import EduBlogArticleView from "@/components/edu-blog/EduBlogArticleView";
+import { pickRelated, type MidLink } from "@/lib/edu-blog/mid-link";
 import {
   getPublishedEduBlogBySlug,
   getPublishedEduBlogsBySlugs,
@@ -89,6 +90,26 @@ export default async function BlogPostPage({ params }: Props) {
     purchasable: candidates,
   });
   const products = continued.products;
+  // E1 실험용 본문 중간 링크. 추천 카드가 이미 있으면 다음 글을, 없으면 아래에 묻힌 제품을 보여 준다.
+  let midLink: MidLink | null = null;
+  const product = products[0];
+  if (pick && product) {
+    midLink = { href: `/products/${product.id}`, label: "사용법 자세히 보기", title: product.name };
+  } else {
+    let target = nextPost ?? relatedPosts[0] ?? null;
+    if (!target) {
+      const others = (await listPublishedEduBlogPosts().catch(() => [])).filter(
+        (p) => p.slug !== post.slug && !isEduBlogDuplicateSlug(p.slug),
+      );
+      const same = others.filter((p) => post.edu_category_id && p.edu_category_id === post.edu_category_id);
+      target = pickRelated(post.title, same) ?? pickRelated(post.title, others) ?? same[0] ?? null;
+    }
+    if (target) midLink = { href: eduBlogPath(target.slug), label: "함께 읽으면 좋은 글", title: target.title };
+    else if (continued.links[0]) {
+      const l = continued.links[0];
+      midLink = { href: l.href, label: l.hint || "이어서 보기", title: l.label };
+    }
+  }
   const comparisons = comparisonsForBlog(availableComparisons(allProducts), post);
   const canonicalSlug = resolveEduBlogCanonicalSlug(post.slug);
   const jsonLd = buildEduBlogJsonLd({
@@ -127,6 +148,7 @@ export default async function BlogPostPage({ params }: Props) {
           continueLinks={continued.links}
           pick={pick}
           supplies={supplies}
+          midLink={midLink}
         />
         {comparisons.length ? (
           <section className="mx-auto mt-8 max-w-3xl">

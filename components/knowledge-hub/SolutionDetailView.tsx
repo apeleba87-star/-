@@ -10,6 +10,7 @@ import {
   Search,
   Sparkles,
 } from "lucide-react";
+import { useGrowthVariant } from "@/components/analytics/useGrowthVariant";
 import AffiliateBuyLink from "@/components/affiliate/AffiliateBuyLink";
 import AffiliateDisclosure from "@/components/affiliate/AffiliateDisclosure";
 import ProductPhBadge from "@/components/knowledge-hub/ProductPhBadge";
@@ -180,6 +181,13 @@ export default function SolutionDetailView({ data }: Props) {
   const hasBuyLink = content.recommendations.some((item) => item.productId && item.salesUrl);
   const nextSibling = siblings[0] ?? null;
   const chipLabels = [placeLabel, spaceLabel, partLabel].filter(Boolean);
+  // E2 실험: 첫 화면에 세제와 방법을 먼저 보여 준다
+  const quick =
+    useGrowthVariant("guide_quick", content.methodSteps.length > 0 && content.recommendations.length > 0) === "quick";
+  const firstPick = content.recommendations.find((item) => item.isTopPick) ?? content.recommendations[0];
+  const keyCaution = content.cautions.find((c) => /혼합|섞/.test(c)) ?? content.cautions[0];
+  const order = quick ? [2, 1, 3, 0, 4] : [0, 1, 2, 3, 4];
+  const sectionStyle = (i: number): CSSProperties => ({ marginBottom: 22, order: quick ? order.indexOf(i) + 1 : undefined });
 
   useEffect(() => {
     const handleScroll = () => {
@@ -188,16 +196,20 @@ export default function SolutionDetailView({ data }: Props) {
       setReadProgress(scrollHeight > 0 ? Math.min(100, (scrollTop / scrollHeight) * 100) : 0);
       setShowNextBar(scrollTop > 300);
       const offsets = sectionRefs.current.map((r) => (r ? r.offsetTop - 130 : 0));
-      let current = 0;
+      let current = quick ? 2 : 0;
+      let best = -Infinity;
       offsets.forEach((offset, i) => {
-        if (scrollTop >= offset) current = i;
+        if (scrollTop >= offset && offset >= best) {
+          best = offset;
+          current = i;
+        }
       });
       setActiveSection(current);
     };
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  }, [quick]);
 
   const scrollToSection = (index: number) => {
     const el = sectionRefs.current[index];
@@ -245,7 +257,8 @@ export default function SolutionDetailView({ data }: Props) {
             scrollbarWidth: "none",
           }}
         >
-          {tabs.map((tab, i) => {
+          {order.map((i) => {
+            const tab = tabs[i]!;
             const active = activeSection === i;
             return (
               <button
@@ -274,7 +287,7 @@ export default function SolutionDetailView({ data }: Props) {
       </div>
 
       <article
-        style={{ padding: "12px 16px 150px" }}
+        style={{ padding: "12px 16px 150px", display: quick ? "flex" : undefined, flexDirection: quick ? "column" : undefined }}
         itemScope
         itemType="https://schema.org/HowTo"
       >
@@ -288,7 +301,35 @@ export default function SolutionDetailView({ data }: Props) {
           <span style={{ color: PRIMARY }}>{contaminantName}</span>
         </nav>
 
-        {/* 히어로 — 어두운 그라데이션 + 밝은 카드로 대비 확보 */}
+        {quick && firstPick ? (
+          <section style={{ marginBottom: 24, wordBreak: "keep-all" }}>
+            <h1 style={{ margin: "0 0 14px", fontSize: 25, fontWeight: 900, lineHeight: 1.3, letterSpacing: "-0.02em", color: TEXT }}>
+              {page.title}
+            </h1>
+            <div style={{ background: "#fff", border: "1px solid #d1d6db", borderRadius: 10, padding: "14px 16px" }}>
+              <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "#4e5968" }}>먼저 써볼 세제</p>
+              <p style={{ margin: "4px 0 0", fontSize: 20, fontWeight: 900, lineHeight: 1.35, color: TEXT }}>{firstPick.label}</p>
+              {firstPick.dilution ? (
+                <p style={{ margin: "4px 0 0", fontSize: 16, fontWeight: 700, color: TEXT }}>{/원액|물 /.test(firstPick.dilution) ? "" : "희석 "}{firstPick.dilution}</p>
+              ) : null}
+              {firstPick.href ? (
+                <Link
+                  href={firstPick.href}
+                  data-track="guide_quick"
+                  style={{ display: "inline-flex", alignItems: "center", minHeight: 44, fontSize: 16, fontWeight: 800, color: "#0b57d0", textDecoration: "underline", textUnderlineOffset: 3 }}
+                >
+                  이 제품 사용법 보기
+                </Link>
+              ) : null}
+              {keyCaution ? (
+                <p style={{ margin: "8px 0 0", paddingTop: 10, borderTop: `1px solid ${BORDER}`, fontSize: 15, fontWeight: 600, lineHeight: 1.5, color: TEXT }}>
+                  <strong style={{ color: ACCENT_RED }}>주의</strong> {keyCaution}
+                </p>
+              ) : null}
+            </div>
+          </section>
+        ) : (
+        /* 히어로 — 어두운 그라데이션 + 밝은 카드로 대비 확보 */
         <section
           style={{
             borderRadius: 20,
@@ -389,9 +430,10 @@ export default function SolutionDetailView({ data }: Props) {
             </HeroStat>
           </div>
         </section>
+        )}
 
         {/* 요약 */}
-        <section ref={setSectionRef(0)} id="overview" style={{ marginBottom: 22 }}>
+        <section ref={setSectionRef(0)} id="overview" style={sectionStyle(0)}>
           <SectionHead title="한줄로 보면" color={PRIMARY} subtitle="핵심만 먼저 파악하기" />
           <div
             style={{
@@ -478,7 +520,7 @@ export default function SolutionDetailView({ data }: Props) {
         </section>
 
         {/* 세제 */}
-        <section ref={setSectionRef(1)} id="detergents" style={{ marginBottom: 22 }}>
+        <section ref={setSectionRef(1)} id="detergents" data-track="guide_detergents" style={sectionStyle(1)}>
           <SectionHead title="이 세제를 써보세요" color={PRIMARY} subtitle="클릭해서 희석·사용법 확인" />
           {hasBuyLink ? <AffiliateDisclosure variant="banner" className="mb-3" /> : null}
           {content.recommendations.length ? (
@@ -684,7 +726,7 @@ export default function SolutionDetailView({ data }: Props) {
         </section>
 
         {/* 사용법 */}
-        <section ref={setSectionRef(2)} id="method" style={{ marginBottom: 22 }}>
+        <section ref={setSectionRef(2)} id="method" style={sectionStyle(2)}>
           <SectionHead title="이렇게 하세요" color="#0984e3" subtitle="순서대로 따라 하기" />
           {content.methodSteps.length ? (
             <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 10 }}>
@@ -749,7 +791,7 @@ export default function SolutionDetailView({ data }: Props) {
         </section>
 
         {/* 주의 */}
-        <section ref={setSectionRef(3)} id="cautions" style={{ marginBottom: 22 }}>
+        <section ref={setSectionRef(3)} id="cautions" style={sectionStyle(3)}>
           {content.cautions.length ? (
             <>
               <SectionHead title="꼭 기억해 주세요" color={ACCENT_RED} subtitle="안전·손상 방지" />
@@ -838,7 +880,7 @@ export default function SolutionDetailView({ data }: Props) {
         </section>
 
         {/* 더 탐색 */}
-        <section ref={setSectionRef(4)} id="explore" style={{ marginBottom: 22 }}>
+        <section ref={setSectionRef(4)} id="explore" data-track="guide_explore" style={sectionStyle(4)}>
           <SectionHead
             title={`같은 ${partLabel}, 다른 오염`}
             color={ACCENT_ORANGE}
@@ -957,6 +999,7 @@ export default function SolutionDetailView({ data }: Props) {
             </div>
             <Link
               href={nextProduct?.href ?? getSolutionPath(nextSibling!)}
+              data-track="guide_bar"
               style={{
                 flexShrink: 0,
                 borderRadius: 12,

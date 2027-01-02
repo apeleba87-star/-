@@ -33,6 +33,7 @@ export function EduBlogPickSlot({
     <aside
       aria-label={pick.heading}
       data-pick-slot={slot}
+      data-track={`blog_pick_${slot}`}
       className="clear-both my-8 rounded-2xl border border-[#d0e4ff] bg-[#f5f9ff] p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">

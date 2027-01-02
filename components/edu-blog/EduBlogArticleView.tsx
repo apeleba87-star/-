@@ -7,6 +7,8 @@ import { BookOpen } from "lucide-react";
 import AffiliateDisclosure from "@/components/affiliate/AffiliateDisclosure";
 import { EduBlogPickSlot, EduBlogSupplies, type BlogSupply } from "@/components/edu-blog/EduBlogAffiliate";
 import { splitBodyForPick, type BlogPick } from "@/lib/affiliate/blog-picks";
+import EduBlogMidLink from "@/components/edu-blog/EduBlogMidLink";
+import { findMidLinkOffset, type MidLink } from "@/lib/edu-blog/mid-link";
 import EduBlogNextRelated from "@/components/edu-blog/EduBlogNextRelated";
 import EduBlogContinueLinks from "@/components/edu-blog/EduBlogContinueLinks";
 import EduBlogProducts from "@/components/edu-blog/EduBlogProducts";
@@ -28,6 +30,7 @@ type Props = {
   continueLinks?: BlogContinueLink[];
   pick?: BlogPick | null;
   supplies?: BlogSupply[];
+  midLink?: MidLink | null;
   hubHref?: string;
   hubLabel?: string;
   postPath?: (slug: string) => string;
@@ -152,6 +155,7 @@ export default function EduBlogArticleView({
   continueLinks = [],
   pick = null,
   supplies = [],
+  midLink = null,
   hubHref = "/blog",
   hubLabel = "청소지식",
   postPath,
@@ -161,6 +165,23 @@ export default function EduBlogArticleView({
   const showAffiliate = hasCoupangPartnersSales(products) || !!pick?.coupang || supplies.length > 0;
   const split = pick && post.body ? splitBodyForPick(post.body) : null;
   const citeOutline = parseEduBlogCiteOutline(post.body, post.excerpt);
+  const midAt = midLink && post.body ? findMidLinkOffset(post.body, split?.[0].length) : null;
+  const renderBody = (text: string, from = 0) => {
+    const md = (t: string) => (
+      <ReactMarkdown remarkPlugins={remarkPlugins} components={markdownComponents}>
+        {t}
+      </ReactMarkdown>
+    );
+    const at = midAt == null ? -1 : midAt - from;
+    if (!midLink || at <= 0 || at >= text.length) return md(text);
+    return (
+      <>
+        {md(text.slice(0, at))}
+        <EduBlogMidLink link={midLink} />
+        <div className="mt-10">{md(text.slice(at))}</div>
+      </>
+    );
+  };
 
   return (
     <article className="mx-auto max-w-3xl rounded-2xl bg-white p-5 sm:p-8 lg:p-10">
@@ -218,20 +239,12 @@ export default function EduBlogArticleView({
       <div className="edu-blog-body mt-2 after:clear-both after:block after:content-['']">
         {split && pick ? (
           <>
-            <ReactMarkdown remarkPlugins={remarkPlugins} components={markdownComponents}>
-              {split[0]}
-            </ReactMarkdown>
+            {renderBody(split[0])}
             <EduBlogPickSlot pick={pick} slot="mid" hasMid />
-            <div className="mt-10">
-              <ReactMarkdown remarkPlugins={remarkPlugins} components={markdownComponents}>
-                {split[1]}
-              </ReactMarkdown>
-            </div>
+            <div className="mt-10">{renderBody(split[1], split[0].length)}</div>
           </>
         ) : post.body ? (
-          <ReactMarkdown remarkPlugins={remarkPlugins} components={markdownComponents}>
-            {post.body}
-          </ReactMarkdown>
+          renderBody(post.body)
         ) : (
           <p className="mt-6 text-slate-500">본문이 없습니다.</p>
         )}

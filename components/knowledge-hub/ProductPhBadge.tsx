@@ -23,12 +23,16 @@ export default function ProductPhBadge({ phApprox, size = "md", className }: Pro
     <span
       className={`inline-flex shrink-0 items-center justify-center gap-x-1.5 rounded-xl font-bold leading-none whitespace-nowrap ${pad} ${className ?? ""}`}
       style={{ backgroundColor: info.color, color: info.textColor }}
-      title={`원액 기준 약 pH ${info.valueLabel} (${info.natureLabel})`}
+      title={info.estimated ? info.natureLabel : `원액 기준 약 pH ${info.valueLabel} (${info.natureLabel})`}
     >
-      <span>pH {info.valueLabel}</span>
-      <span aria-hidden className="opacity-70">
-        ·
-      </span>
+      {info.estimated ? null : (
+        <>
+          <span>pH {info.valueLabel}</span>
+          <span aria-hidden className="opacity-70">
+            ·
+          </span>
+        </>
+      )}
       <span>{info.natureLabel}</span>
     </span>
   );

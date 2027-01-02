@@ -15,6 +15,8 @@ export type PhInfo = {
   value: number;
   /** 배지용 짧은 숫자 문자열 */
   valueLabel: string;
+  /** 수치 없이 성질만 적힌 경우. value는 정렬·색상용이고 화면에 숫자로 보이지 않는다. */
+  estimated?: boolean;
   band: PhBand;
   /** 약산성 / 중성 / 약알칼리 등 */
   natureLabel: string;
@@ -127,8 +129,9 @@ export function parseProductPh(phApprox: string | null | undefined): PhInfo | nu
     if (/강산/.test(raw)) return buildFromBand(1, "strong-acid");
     if (/약산/.test(raw)) return buildFromBand(5, "weak-acid");
     if (/중성/.test(raw) && !/약알칼리|알칼리/.test(raw)) return buildFromBand(7, "neutral");
-    if (/강알칼/.test(raw)) return buildFromBand(13, "strong-alkali");
-    if (/약알칼|알칼리/.test(raw)) return buildFromBand(9, "weak-alkali");
+    if (/강알칼|강한\s*알칼/.test(raw)) return buildFromBand(13, "strong-alkali");
+    if (/약알칼/.test(raw)) return buildFromBand(9, "weak-alkali");
+    if (/알칼/.test(raw)) return { ...buildFromBand(10, "weak-alkali"), natureLabel: "알칼리성" };
     return null;
   }
 
@@ -183,6 +186,7 @@ function buildFromBand(approxValue: number, band: PhBand): PhInfo {
   return {
     value: approxValue,
     valueLabel: formatValueLabel(approxValue),
+    estimated: true,
     band,
     natureLabel: phNatureLabel(band),
     color: phColor(approxValue),

@@ -62,7 +62,7 @@ export function PhMetricCard({
         <FlaskConical className="h-4 w-4 text-slate-500" aria-hidden />
         <span className="text-sm font-bold text-slate-500">{label}</span>
       </div>
-      <p className="mt-2 text-xl font-black text-slate-950 sm:text-2xl">pH {info.valueLabel}</p>
+      <p className="mt-2 text-xl font-black text-slate-950 sm:text-2xl">{info.estimated ? "수치 미확인" : `pH ${info.valueLabel}`}</p>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <span
           className="inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold"
