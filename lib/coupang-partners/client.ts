@@ -12,7 +12,9 @@ function getCredentials(): { accessKey: string; secretKey: string } | null {
   return { accessKey, secretKey };
 }
 
-function mapProducts(data: CoupangApiListResponse["data"]): CoupangBannerProduct[] {
+function mapProducts(raw: CoupangApiListResponse["data"]): CoupangBannerProduct[] {
+  // 검색 API는 data.productData 안에 목록을 준다
+  const data = Array.isArray(raw) ? raw : (raw as { productData?: typeof raw } | undefined)?.productData;
   if (!Array.isArray(data)) return [];
   return data
     .filter((p) => p.productUrl && p.productName)
@@ -45,6 +47,7 @@ async function coupangGet(pathWithQuery: string): Promise<CoupangApiListResponse
       "Content-Type": "application/json",
     },
     cache: "no-store",
+    signal: AbortSignal.timeout(5000),
   });
 
   const body = (await res.json()) as CoupangApiListResponse;

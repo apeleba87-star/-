@@ -108,6 +108,7 @@ function rateLimitBucket(
     pathname.startsWith("/practice") ||
     pathname === "/search" ||
     pathname.startsWith("/products") ||
+    pathname.startsWith("/compare") ||
     pathname.startsWith("/materials") ||
     pathname.startsWith("/pollution") ||
     pathname.startsWith("/cleaning") ||

@@ -8,6 +8,7 @@
 
 - [청소지식](https://www.cleanidex.co.kr/blog): 원인·제거·예방 글
 - [제품](https://www.cleanidex.co.kr/products): 현장용 세정제 사용법
+- [세정제 비교](https://www.cleanidex.co.kr/compare): 제조사·초록누리 자료로 본 제품별 성분·사용량·주의사항
 - [오염](https://www.cleanidex.co.kr/pollution): 오염별 제품·장비
 - [검색어 가이드](https://www.cleanidex.co.kr/solutions): 장소·부위·오염 사용법
 - [질문](https://www.cleanidex.co.kr/questions): 현장 질문과 답

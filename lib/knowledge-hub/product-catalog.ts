@@ -203,7 +203,7 @@ function sourceProductsCacheKey(): string {
 
 /** 공개·런타임용 병합 제품 목록 (삭제된 문서 제품 제외, 관리자 신규 포함) */
 export function listMergedProducts(): Promise<KnowledgeProduct[]> {
-  return unstable_cache(loadMergedProducts, ["cleaning-products-merged-masters-v1", sourceProductsCacheKey()], {
+  return unstable_cache(loadMergedProducts, ["cleaning-products-merged-masters-v2", sourceProductsCacheKey()], {
     revalidate: PRODUCT_CATALOG_REVALIDATE_SEC,
     tags: [PRODUCT_CATALOG_CACHE_TAG],
   })();

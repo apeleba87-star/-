@@ -1,4 +1,5 @@
 import { createServiceSupabase } from "@/lib/supabase-server";
+import { parseTotalVolumeMl } from "@/lib/compare/cost";
 
 export type ProductPriceSnapshot = {
   id: string;
@@ -38,7 +39,7 @@ const SNAPSHOT_SELECT =
 export function parsePackVolumeMl(packLabel: string | null | undefined): number | null {
   if (!packLabel) return null;
   const text = packLabel.replace(/\s+/g, "").toLowerCase();
-  if (/[×x*]/.test(text)) return null;
+  if (/[×x*]/.test(text)) return parseTotalVolumeMl(text);
   const ml = text.match(/^(\d+(?:\.\d+)?)ml$/);
   if (ml) return Number(ml[1]);
   const liter = text.match(/^(\d+(?:\.\d+)?)l$/);

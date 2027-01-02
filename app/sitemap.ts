@@ -1,4 +1,6 @@
 import { getBaseUrl } from "@/lib/seo";
+import { availableComparisons } from "@/lib/compare/load";
+import { COMPARE_CHECKED_AT } from "@/lib/compare/data";
 import { ALL_CATALOG_PATHS, CATALOG_TOPICS, HUB_CATEGORIES } from "@/lib/knowledge-hub/catalog";
 import {
   listCases,
@@ -123,6 +125,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.8,
     });
+  }
+
+  const comparisons = availableComparisons(products);
+  if (comparisons.length) {
+    for (const path of ["/compare", ...comparisons.map((c) => `/compare/${c.slug}`)]) {
+      pushUnique(byUrl, `${base}${path}`, {
+        lastModified: new Date(COMPARE_CHECKED_AT),
+        changeFrequency: "weekly",
+        priority: 0.8,
+      });
+    }
   }
 
   const equipment = await safeList("equipment", () => listPublishedEquipment(), []);

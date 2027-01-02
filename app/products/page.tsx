@@ -7,6 +7,9 @@ import { listMergedProducts } from "@/lib/knowledge-hub/product-catalog";
 import { classifyProduct } from "@/lib/knowledge-hub/masters/classify-product";
 import { CONTAMINANT_MASTERS } from "@/lib/knowledge-hub/masters/contaminants";
 import ProductsCatalog from "@/components/knowledge-hub/ProductsCatalog";
+import Link from "next/link";
+import { CompareLinks } from "@/components/compare/CompareParts";
+import { availableComparisons } from "@/lib/compare/load";
 import { buildPageMetadata } from "@/lib/seo";
 
 export const revalidate = 3600;
@@ -19,6 +22,7 @@ export const metadata = buildPageMetadata({
 
 export default async function ProductsHubPage() {
   const all = await listMergedProducts();
+  const comparisons = availableComparisons(all).filter((c) => c.kind === "group");
 
   const productIdsByMaterial: Record<string, string[]> = {};
   for (const m of listMaterials()) {
@@ -79,6 +83,15 @@ export default async function ProductsHubPage() {
           productIdsByMaterial={productIdsByMaterial}
         />
       </Suspense>
+      {comparisons.length ? (
+        <nav aria-label="세정제 비교" className="mt-8">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-[18px] font-extrabold text-[#191f28]">세정제 비교</h2>
+            <Link href="/compare" className="text-[14px] font-bold text-[#1b64da]">전체 보기</Link>
+          </div>
+          <CompareLinks items={comparisons} />
+        </nav>
+      ) : null}
     </div>
     </div>
   );

@@ -25,6 +25,8 @@ import { resolveProductPurchase } from "@/lib/knowledge-hub/product-buy-path";
 import { getProductBeforeAfter } from "@/lib/knowledge-hub/media/product-before-after";
 import { listQuestionsForProduct } from "@/lib/questions/queries";
 import { listPublishedEquipment } from "@/lib/knowledge-hub/equipment/catalog";
+import { ProductCompareInfo } from "@/components/compare/CompareParts";
+import { loadProductCompareInfo } from "@/lib/compare/load";
 import { buildPageMetadata } from "@/lib/seo";
 
 export const revalidate = 3600;
@@ -108,15 +110,20 @@ export default async function ProductDetailPage({ params }: Props) {
   const { id } = await params;
 
   // 카탈로그·판매·전후·관련글·질문을 병렬로 — 순차 await 제거
-  const [allProducts, salesMap, productBeforeAfter, linkedBlogs, publishedBlogs, relatedQuestions, allEquipment] =
+  const catalog = listMergedProducts();
+  const [allProducts, salesMap, productBeforeAfter, linkedBlogs, publishedBlogs, relatedQuestions, allEquipment, compareInfo] =
     await Promise.all([
-      listMergedProducts(),
+      catalog,
       getProductSalesMap(),
       getProductBeforeAfter(id),
       listPublishedEduBlogPostsForProduct(id, 4).catch(() => []),
       listPublishedEduBlogPosts().catch(() => []),
       listQuestionsForProduct(id).catch(() => []),
       listPublishedEquipment().catch(() => []),
+      catalog.then((all) => {
+        const p = all.find((x) => x.id === id);
+        return p ? loadProductCompareInfo(p, all) : null;
+      }),
     ]);
 
   const base = allProducts.find((p) => p.id === id);
@@ -217,6 +224,7 @@ export default async function ProductDetailPage({ params }: Props) {
         relatedEquipment={relatedEquipment}
         relatedBlogs={relatedBlogs}
         relatedQuestions={relatedQuestions}
+        compareInfo={compareInfo ? <ProductCompareInfo {...compareInfo} /> : null}
       />
     </div>
   );

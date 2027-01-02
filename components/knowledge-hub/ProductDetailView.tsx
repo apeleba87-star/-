@@ -65,6 +65,7 @@ type Props = {
   relatedEquipment?: ProductExploreLink[];
   relatedBlogs?: ProductExploreLink[];
   relatedQuestions?: QuestionListItem[];
+  compareInfo?: ReactNode;
 };
 
 const PRIMARY = "#3182f6";
@@ -256,6 +257,7 @@ export default function ProductDetailView({
   relatedEquipment = [],
   relatedBlogs = [],
   relatedQuestions = [],
+  compareInfo = null,
 }: Props) {
   const [activeSection, setActiveSection] = useState(0);
   const [expandedCard, setExpandedCard] = useState<string | null>(null);
@@ -1127,6 +1129,8 @@ export default function ProductDetailView({
             </WhiteCard>
           )}
         </section>
+
+        {compareInfo}
 
         <div ref={setSectionRef(4)}>
           <ProductQuestionsBlock
