@@ -46,12 +46,23 @@ const SUPPLY_PATTERNS: Record<SupplySlotId, RegExp> = {
   "supply-mop": /밀대|대걸레|마포/g,
   "supply-dehumidifier": /제습제/g,
   "supply-citric-acid": /구연산/g,
-  "supply-baking-soda": /베이킹소다/g,
+  "supply-baking-soda": /베이[킹킨]\s?소다/g,
   "supply-percarbonate": /과탄산/g,
 };
 
 /** 약품은 주의사항에서만 언급되는 경우가 많아 제목에 있을 때만 고른다. */
 const TITLE_ONLY = new Set<SupplySlotId>(["supply-citric-acid", "supply-baking-soda", "supply-percarbonate"]);
+
+/** 안전 경고·업체·소독 주제에는 준비물을 붙이지 않는다. */
+const NO_SUPPLY_TITLE = /섞으면|응급실|염소가스|업체|비용|소독|방역|감염병/;
+
+/** 특정 주제에서 어울리지 않는 준비물 */
+const BLOCKED: Partial<Record<SupplySlotId, RegExp>> = {
+  "supply-scouring-pad": /대리석|부식|손상|플라스틱|선풍기|매직블럭|락스/,
+  "supply-brush": /마우스|키보드|대리석|부식|손상/,
+  "supply-squeegee": /요석|변기|계단/,
+  "supply-spray": /락스/,
+};
 
 export function pickSupplySlots(
   title: string,
@@ -59,6 +70,7 @@ export function pickSupplySlots(
   available: (id: SupplySlotId) => boolean,
   limit = 3,
 ): { id: SupplySlotId; name: string }[] {
+  if (NO_SUPPLY_TITLE.test(title)) return [];
   // 주의사항·금지 문장에만 나온 도구는 제외
   const usable = body
     .replace(/^##\s+.*(주의|하면 안|금지)[\s\S]*?(?=^##\s|(?![\s\S]))/gm, "")
@@ -67,8 +79,9 @@ export function pickSupplySlots(
     .join("");
   return (Object.keys(SUPPLY_SLOTS) as SupplySlotId[])
     .filter(available)
+    .filter((id) => !BLOCKED[id]?.test(title))
     .filter((id) => !TITLE_ONLY.has(id) || (title.match(SUPPLY_PATTERNS[id])?.length ?? 0) > 0)
-    .map((id) => ({ id, name: SUPPLY_SLOTS[id], n: usable.match(SUPPLY_PATTERNS[id])?.length ?? 0 }))
+    .map((id) => ({ id, name: SUPPLY_SLOTS[id], n: (usable.match(SUPPLY_PATTERNS[id])?.length ?? 0) + (TITLE_ONLY.has(id) ? 100 : 0) }))
     .filter((s) => s.n >= 1)
     .sort((a, b) => b.n - a.n)
     .slice(0, limit)

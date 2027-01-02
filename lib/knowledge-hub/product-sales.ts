@@ -51,7 +51,7 @@ export async function loadProductSalesMapFresh(): Promise<Record<string, Product
 
 /** 제품 ID → 판매 링크 맵 (실패 시 빈 맵 — 더미 URL 생성 안 함) */
 export function getProductSalesMap(): Promise<Record<string, ProductSalesRow>> {
-  return unstable_cache(loadProductSalesMapFresh, ["cleaning-product-sales-map-v3"], {
+  return unstable_cache(loadProductSalesMapFresh, ["cleaning-product-sales-map-v4"], {
     revalidate: PRODUCT_SALES_REVALIDATE_SEC,
     tags: [PRODUCT_SALES_CACHE_TAG],
   })();
